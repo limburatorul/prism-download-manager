@@ -322,6 +322,7 @@ export interface Settings {
   video: {
     ytdlpPath: string;
     ffmpegPath: string;
+    useWindowsCertificateStore: boolean;
     autoUpdate: boolean;
     preferredHeight: number;
     /** "av1", "vp9", "h264", or "" for Prism's usual order (#152). */
