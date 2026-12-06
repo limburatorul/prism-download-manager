@@ -1,6 +1,6 @@
 {
-  "Use Windows Certificate Store": "Use Windows Certificate Store",
-  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "Verify yt-dlp HTTPS certificates with Windows trusted certificates",
+  "Use Windows Certificate Store": "Usa l'archivio certificati di Windows",
+  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "Verifica i certificati HTTPS di yt-dlp con i certificati attendibili di Windows",
   "Prism could not start": "Impossibile avviare Prism",
   "Decrease {label}": "Riduci {label}",
   "Increase {label}": "Aumenta {label}",

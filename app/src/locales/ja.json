@@ -301,6 +301,8 @@
   "Refresh download address…": "ダウンロードアドレスを更新…",
   "Speed limit…": "速度制限…",
   "Move to category": "カテゴリに移動",
+  "Use Windows Certificate Store": "Windows の証明書ストアを使用",
+  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "yt-dlp の HTTPS 証明書を Windows の信頼された証明書で検証",
   "Move to queue": "キューに移動",
   "Move up in queue": "キュー内で上へ",
   "Move down in queue": "キュー内で下へ",

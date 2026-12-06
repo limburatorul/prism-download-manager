@@ -1,6 +1,6 @@
 {
-  "Use Windows Certificate Store": "Use Windows Certificate Store",
-  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "Verify yt-dlp HTTPS certificates with Windows trusted certificates",
+  "Use Windows Certificate Store": "使用 Windows 证书存储",
+  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "使用 Windows 受信任的证书验证 yt-dlp 的 HTTPS 证书",
   "Prism could not start": "Prism 无法启动",
   "Decrease {label}": "减少{label}",
   "Increase {label}": "增加{label}",

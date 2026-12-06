@@ -328,6 +328,8 @@
   "Refresh download address…": "Обновить адрес скачивания…",
   "Speed limit…": "Ограничение скорости…",
   "Move to category": "Переместить в категорию",
+  "Use Windows Certificate Store": "Использовать хранилище сертификатов Windows",
+  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "Проверять HTTPS-сертификаты yt-dlp по доверенным сертификатам Windows",
   "Move to queue": "Переместить в очередь",
   "Move up in queue": "Переместить в очереди выше",
   "Move down in queue": "Переместить в очереди ниже",

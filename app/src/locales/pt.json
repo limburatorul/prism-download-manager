@@ -319,6 +319,8 @@
   "Refresh download address…": "Atualizar endereço de download…",
   "Speed limit…": "Limite de velocidade…",
   "Move to category": "Mover para a categoria",
+  "Use Windows Certificate Store": "Usar o repositório de certificados do Windows",
+  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "Verificar os certificados HTTPS do yt-dlp com os certificados confiáveis do Windows",
   "Move to queue": "Mover para a fila",
   "Move up in queue": "Subir na fila",
   "Move down in queue": "Descer na fila",

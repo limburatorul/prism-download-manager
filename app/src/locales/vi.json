@@ -301,6 +301,8 @@
   "Refresh download address…": "Cập nhật địa chỉ tải…",
   "Speed limit…": "Giới hạn tốc độ…",
   "Move to category": "Chuyển vào danh mục",
+  "Use Windows Certificate Store": "Dùng kho chứng chỉ của Windows",
+  "Verify yt-dlp HTTPS certificates with Windows trusted certificates": "Xác minh chứng chỉ HTTPS của yt-dlp bằng các chứng chỉ tin cậy của Windows",
   "Move to queue": "Chuyển vào hàng đợi",
   "Move up in queue": "Đưa lên trên trong hàng đợi",
   "Move down in queue": "Đưa xuống dưới trong hàng đợi",
