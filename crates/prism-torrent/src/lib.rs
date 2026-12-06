@@ -24,6 +24,16 @@ const PEER_SILENCE: Duration = Duration::from_secs(150);
 
 /// The port Prism listens on for peers when it is free (librqbit's own default).
 const LISTEN_PORT: u16 = 4240;
+/// uTP (over UDP) next to TCP: many peers prefer it, and some speak nothing else; librqbit calls
+/// peers over uTP only while it listens for it. Not on Windows: there an ICMP "port unreachable"
+/// for an earlier send makes the next receive fail (WSAECONNRESET), and librqbit-utp 0.7 then
+/// stops its dispatcher for good, logging "dispatcher dead" every 10 s.
+// ponytail: TCP only on Windows until librqbit-utp survives WSAECONNRESET.
+const LISTENER_MODE: ListenerMode = if cfg!(windows) {
+    ListenerMode::TcpOnly
+} else {
+    ListenerMode::TcpAndUtp
+};
 
 type ManagedTorrentHandle = Arc<ManagedTorrent>;
 use serde::{Deserialize, Serialize};
@@ -187,7 +197,7 @@ impl TorrentEngine {
         keep: &(dyn Fn(&str) -> bool + Send + Sync),
     ) -> Result<Self> {
         std::fs::create_dir_all(state_dir).context("create torrent state dir")?;
-        forget_saved(state_dir, keep);
+        prepare_saved(state_dir, keep);
         let opts = |listen| SessionOptions {
             listen,
             fastresume: true,
@@ -198,9 +208,7 @@ impl TorrentEngine {
             ..Default::default()
         };
         let listener = |port| ListenerOptions {
-            // uTP (over UDP) next to TCP: many peers prefer it, and some speak nothing else.
-            // librqbit calls peers over uTP only while it listens for it.
-            mode: ListenerMode::TcpAndUtp,
+            mode: LISTENER_MODE,
             listen_addr: (Ipv6Addr::UNSPECIFIED, port).into(),
             enable_upnp_port_forwarding: true,
             ..Default::default()
@@ -259,7 +267,7 @@ impl TorrentEngine {
         keep: &(dyn Fn(&str) -> bool + Send + Sync),
     ) -> Result<Self> {
         std::fs::create_dir_all(state_dir).context("create torrent state dir")?;
-        forget_saved(state_dir, keep);
+        prepare_saved(state_dir, keep);
         let opts = SessionOptions {
             dht: None,
             disable_trackers: true,
@@ -607,9 +615,9 @@ fn piece_map(total: u32, runs: usize, has: impl Fn(u32) -> bool) -> TorrentPiece
 }
 
 /// Drops the torrents `keep` says no to from the session's saved state (librqbit's
-/// `session.json` and its `<hash>.torrent` / `<hash>.bitv` files). Best effort: a state it can't
-/// read is left as it is.
-fn forget_saved(state_dir: &Path, keep: &dyn Fn(&str) -> bool) {
+/// `session.json` and its `<hash>.torrent` / `<hash>.bitv` files), and marks the others paused.
+/// Best effort: a state it can't read is left as it is.
+fn prepare_saved(state_dir: &Path, keep: &dyn Fn(&str) -> bool) {
     let db = state_dir.join("session.json");
     let Ok(text) = std::fs::read_to_string(&db) else {
         return;
@@ -628,11 +636,26 @@ fn forget_saved(state_dir: &Path, keep: &dyn Fn(&str) -> bool) {
             (!keep(&hash)).then(|| (id.clone(), hash))
         })
         .collect();
-    if gone.is_empty() {
-        return;
-    }
     for (id, _) in &gone {
         torrents.remove(id);
+    }
+    // Saved as running when Prism stopped without pausing them (killed, or closed by an
+    // installer), the session would start them itself: they downloaded unseen while their rows
+    // said paused, and resuming one failed with "torrent is already live". Prism decides what
+    // runs: a download's job resumes its own torrent. (Pausing them once loaded doesn't hold:
+    // librqbit drops a pause asked for while it checks the data.)
+    let mut paused = 0;
+    for t in torrents.values_mut() {
+        if let Some(p) = t
+            .get_mut("is_paused")
+            .filter(|p| p.as_bool() == Some(false))
+        {
+            *p = serde_json::Value::Bool(true);
+            paused += 1;
+        }
+    }
+    if gone.is_empty() && paused == 0 {
+        return;
     }
     let tmp = state_dir.join("session.json.prism-tmp");
     let written = serde_json::to_vec(&doc)
@@ -649,7 +672,9 @@ fn forget_saved(state_dir: &Path, keep: &dyn Fn(&str) -> bool) {
             let _ = std::fs::remove_file(state_dir.join(format!("{hash}.{ext}")));
         }
     }
-    tracing::info!("forgot {} finished torrents", gone.len());
+    if !gone.is_empty() {
+        tracing::info!("forgot {} finished torrents", gone.len());
+    }
 }
 
 /// Where a torrent's content ends up inside `output_folder`: its own folder (named after the
@@ -881,7 +906,7 @@ mod tests {
             ..Default::default()
         };
         let local = |port| ListenerOptions {
-            mode: ListenerMode::TcpAndUtp,
+            mode: LISTENER_MODE,
             listen_addr: (std::net::Ipv4Addr::LOCALHOST, port).into(),
             ..Default::default()
         };
@@ -893,9 +918,11 @@ mod tests {
         let addr = engine.listen_addr().expect("the session listens");
         assert_ne!(addr.port(), LISTEN_PORT);
         assert_ne!(addr.port(), 0);
-        // Peers can call it, over TCP and over uTP (UDP, on the same port).
+        // Peers can call it, over TCP and (but on Windows) over uTP (UDP, on the same port).
         std::net::TcpStream::connect(addr).unwrap();
-        assert!(std::net::UdpSocket::bind(addr).is_err(), "no uTP listener");
+        if !cfg!(windows) {
+            assert!(std::net::UdpSocket::bind(addr).is_err(), "no uTP listener");
+        }
         engine.shutdown().await;
         drop(taken);
     }
