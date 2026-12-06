@@ -150,7 +150,7 @@
   --dur-slow: 320ms;     /* dialogs, panels, sidebar collapse                */
   --dur-slower: 480ms;   /* completion celebration, onboarding               */
   --dur-progress: 250ms; /* progress-bar width tween == engine tick (4 Hz)   */
-  --dur-shimmer: 1.8s;   /* active progress shimmer loop                     */
+  --dur-shimmer: 0.9s;   /* active progress stripes: one stripe per loop     */
   --dur-pulse: 2.4s;     /* "downloading" status pulse                       */
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);       /* most UI transitions   */
