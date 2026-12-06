@@ -49,4 +49,27 @@ describe("live progress (#41)", () => {
     expect(useApp.getState().progress.a).toBeUndefined();
     expect(useApp.getState().items.a.status).toBe("completed");
   });
+
+  it("the whole list sent again removes the rows missing from it, their progress and selection", () => {
+    useApp.setState({ selection: ["a"], anchor: "a", progress: { a: progress(500) } });
+    handleEvent({ type: "itemsSnapshot", payload: [] });
+    expect(useApp.getState().items).toEqual({});
+    expect(useApp.getState().progress).toEqual({});
+    expect(useApp.getState().selection).toEqual([]);
+    expect(useApp.getState().anchor).toBeNull();
+  });
+
+  it("the whole list sent again keeps live progress only of downloads still running", () => {
+    useApp.setState({ progress: { a: progress(500), gone: { ...progress(2), id: "gone" } } });
+    handleEvent({ type: "itemsSnapshot", payload: [item("downloading")] });
+    expect(Object.keys(useApp.getState().progress)).toEqual(["a"]);
+    handleEvent({ type: "itemsSnapshot", payload: [item("paused")] });
+    expect(useApp.getState().progress).toEqual({});
+  });
+
+  it("progress of a download already removed from the list is ignored", () => {
+    handleEvent({ type: "itemsRemoved", payload: ["a"] });
+    handleEvent({ type: "progress", payload: [progress(999)] });
+    expect(useApp.getState().progress).toEqual({});
+  });
 });

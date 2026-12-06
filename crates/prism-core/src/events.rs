@@ -129,6 +129,8 @@ pub struct ZipProgress {
 #[serde(tag = "type", content = "payload", rename_all = "camelCase")]
 pub enum CoreEvent {
     ItemsAdded(Vec<DownloadItem>),
+    /// The whole list after the windows missed events: rows absent from it are gone.
+    ItemsSnapshot(Vec<DownloadItem>),
     ItemUpdated(DownloadItem),
     ItemsRemoved(Vec<String>),
     /// Batched live progress (~4 Hz) of running items.

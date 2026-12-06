@@ -93,7 +93,17 @@ export const useApp = create<AppState>((set, get) => ({
 
   init: async () => {
     if (get().ready) return;
-    const [boot, native]: [Bootstrap, boolean] = await Promise.all([api.bootstrap(), api.nativeMaterial().catch(() => true)]);
+    // Listen before asking for the list: an event sent meanwhile (a download that finished)
+    // would be lost. Those that come before the list are applied after it.
+    let early: CoreEvent[] | null = [];
+    const off = await onCoreEvent((e) => (early ? early.push(e) : handleEvent(e)));
+    let boot: Bootstrap, native: boolean;
+    try {
+      [boot, native] = await Promise.all([api.bootstrap(), api.nativeMaterial().catch(() => true)]);
+    } catch (e) {
+      off();
+      throw e;
+    }
     nativeMaterial = native;
     const items: Record<string, DownloadItem> = {};
     for (const i of boot.items) items[i.id] = i;
@@ -112,7 +122,8 @@ export const useApp = create<AppState>((set, get) => ({
         : {}),
     });
     applyAppearance(boot.settings);
-    await onCoreEvent(handleEvent);
+    for (const e of early) handleEvent(e);
+    early = null;
   },
 
   setView: (view) => set({ view, selection: [], anchor: null }),
@@ -132,8 +143,6 @@ export function handleEvent(e: CoreEvent) {
   const st = useApp.getState();
   switch (e.type) {
     case "itemsAdded": {
-      // Also the whole list again after the window missed events (see main.rs): live progress
-      // of a download that has stopped meanwhile goes.
       const items = { ...st.items };
       const progress = { ...st.progress };
       for (const i of e.payload) {
@@ -141,6 +150,19 @@ export function handleEvent(e: CoreEvent) {
         if (!isActive(i.status)) delete progress[i.id];
       }
       useApp.setState({ items, progress });
+      break;
+    }
+    case "itemsSnapshot": {
+      // The whole list again after the window missed events (see main.rs): rows missing from it
+      // were removed, and live progress of a download that has stopped meanwhile goes.
+      const items = Object.fromEntries(e.payload.map((i) => [i.id, i]));
+      const progress = Object.fromEntries(Object.entries(st.progress).filter(([id]) => items[id] && isActive(items[id].status)));
+      useApp.setState({
+        items,
+        progress,
+        selection: st.selection.filter((id) => items[id]),
+        anchor: st.anchor && items[st.anchor] ? st.anchor : null,
+      });
       break;
     }
     case "itemUpdated": {
@@ -173,7 +195,8 @@ export function handleEvent(e: CoreEvent) {
       const progress = { ...st.progress };
       for (const p of e.payload) {
         const item = st.items[p.id];
-        if (!item || isActive(item.status)) progress[p.id] = p;
+        // Nor does progress of a download no longer in the list (its speed would stay in the total).
+        if (item && isActive(item.status)) progress[p.id] = p;
       }
       useApp.setState({ progress });
       break;

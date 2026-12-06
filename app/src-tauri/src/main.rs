@@ -604,10 +604,16 @@ fn spawn_event_forwarder(app: AppHandle, core: Core) {
             let event = match rx.recv().await {
                 Ok(e) => e,
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                    // The windows missed events, perhaps a download that finished (#41): they get
-                    // the whole list again (stopped downloads drop their live progress).
+                    // The windows missed events, perhaps a download that finished (#41) or one
+                    // that was removed: they get the whole list again, which replaces theirs
+                    // (stopped downloads drop their live progress), and the queues, categories
+                    // and settings. The events still held come after it.
                     tracing::warn!("the windows missed {n} events; sending them the list again");
-                    let _ = app.emit("core", &CoreEvent::ItemsAdded(core.bootstrap().items));
+                    let boot = core.bootstrap();
+                    let _ = app.emit("core", &CoreEvent::ItemsSnapshot(boot.items));
+                    let _ = app.emit("core", &CoreEvent::QueuesChanged(boot.queues));
+                    let _ = app.emit("core", &CoreEvent::CategoriesChanged(boot.categories));
+                    let _ = app.emit("core", &CoreEvent::SettingsChanged(Box::new(boot.settings)));
                     continue;
                 }
                 Err(_) => break,
