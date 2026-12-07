@@ -43,6 +43,8 @@ use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+mod web_seed;
+
 /// Where a torrent comes from.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type", content = "value", rename_all = "camelCase")]
@@ -179,6 +181,7 @@ pub struct TorrentPeer {
 /// A running BitTorrent session.
 pub struct TorrentEngine {
     session: Arc<Session>,
+    web_seeds: web_seed::Tasks,
     /// Metadata `inspect` resolved for URL sources (magnets, .torrent links), so `add` knows
     /// the torrent's layout without resolving it a second time.
     inspected: Mutex<HashMap<String, TorrentMeta>>,
@@ -227,7 +230,8 @@ impl TorrentEngine {
     ) -> Result<Self> {
         let mut failed = None;
         for port in [Some(LISTEN_PORT), Some(0), None] {
-            match Self::with_options(default_output.clone(), opts(port.map(&listener))).await {
+            match Self::with_options(default_output.clone(), opts(port.map(&listener)), false).await
+            {
                 Ok(engine) => return Ok(engine),
                 Err(e) => {
                     tracing::warn!("torrent session didn't start, listening on {port:?}: {e:#}");
@@ -243,8 +247,8 @@ impl TorrentEngine {
         self.session.listen_addr()
     }
 
-    /// A session that never touches the network (no DHT, trackers, listening or local
-    /// discovery) and keeps no state: for tests.
+    /// A test session with no DHT, trackers, local discovery, or persistence. It allows
+    /// loopback HTTP mirrors for web seeds.
     #[doc(hidden)]
     pub async fn start_offline(default_output: PathBuf) -> Result<Self> {
         let opts = SessionOptions {
@@ -255,7 +259,7 @@ impl TorrentEngine {
             persistence: None,
             ..Default::default()
         };
-        Self::with_options(default_output, opts).await
+        Self::with_options(default_output, opts, true).await
     }
 
     /// [`Self::start_offline`] with the state kept in `state_dir`, as [`Self::start`] does: for
@@ -279,10 +283,14 @@ impl TorrentEngine {
             }),
             ..Default::default()
         };
-        Self::with_options(default_output, opts).await
+        Self::with_options(default_output, opts, true).await
     }
 
-    async fn with_options(default_output: PathBuf, mut opts: SessionOptions) -> Result<Self> {
+    async fn with_options(
+        default_output: PathBuf,
+        mut opts: SessionOptions,
+        allow_loopback_web_seeds: bool,
+    ) -> Result<Self> {
         opts.connect = Some(ConnectionOptions {
             peer_opts: Some(PeerConnectionOptions {
                 read_write_timeout: Some(PEER_SILENCE),
@@ -290,11 +298,25 @@ impl TorrentEngine {
             }),
             ..Default::default()
         });
+        // Web seeds hand their pieces to the session as a peer calling it over loopback. A
+        // session that doesn't listen for peers gets a loopback-only listener for that,
+        // which librqbit doesn't announce to trackers or the DHT.
+        opts.listen.get_or_insert_with(|| ListenerOptions {
+            listen_addr: (std::net::Ipv4Addr::LOCALHOST, 0).into(),
+            ..Default::default()
+        });
         let session = Session::new_with_opts(default_output, opts)
             .await
             .context("start torrent session")?;
+        let web_seeds = web_seed::Tasks::new(allow_loopback_web_seeds);
+        session.with_torrents(|torrents| {
+            for (_, handle) in torrents {
+                web_seeds.start(&session, handle);
+            }
+        });
         Ok(Self {
             session,
+            web_seeds,
             inspected: Mutex::new(HashMap::new()),
             extra_trackers: Mutex::new(Vec::new()),
         })
@@ -408,6 +430,7 @@ impl TorrentEngine {
         };
         let resp = self.session.add_torrent(add, Some(opts)).await?;
         let handle = resp.into_handle().context("torrent was not added")?;
+        self.web_seeds.start(&self.session, &handle);
         Ok(handle.info_hash().as_string())
     }
 
@@ -500,29 +523,32 @@ impl TorrentEngine {
 
     pub async fn pause(&self, info_hash: &str) -> Result<()> {
         let handle = self.handle(info_hash).context("unknown torrent")?;
+        self.web_seeds.stop(handle.id());
         self.session.pause(&handle).await
     }
 
     pub async fn resume(&self, info_hash: &str) -> Result<()> {
         let handle = self.handle(info_hash).context("unknown torrent")?;
-        self.session.unpause(&handle).await
+        self.session.unpause(&handle).await?;
+        self.web_seeds.start(&self.session, &handle);
+        Ok(())
     }
 
     /// Pause and resume a torrent at once: it connects again to every peer it knows (also the
     /// ones it waits minutes to call again after an error) and asks the trackers and the DHT
     /// for more. What a user did by hand when a download stood still; see [`StallWatch`].
     pub async fn restart(&self, info_hash: &str) -> Result<()> {
-        let handle = self.handle(info_hash).context("unknown torrent")?;
-        self.session.pause(&handle).await?;
-        self.session.unpause(&handle).await
+        self.pause(info_hash).await?;
+        self.resume(info_hash).await
     }
 
     /// Stop managing a torrent, optionally deleting its files. Without deleting, its files are
     /// closed and stay where they are, and the session no longer remembers it.
     pub async fn remove(&self, info_hash: &str, delete_files: bool) -> Result<()> {
-        let id = librqbit::dht::Id20::from_str(info_hash)?;
+        let handle = self.handle(info_hash).context("unknown torrent")?;
+        self.web_seeds.stop(handle.id());
         self.session
-            .delete(TorrentIdOrHash::Hash(id), delete_files)
+            .delete(TorrentIdOrHash::Id(handle.id()), delete_files)
             .await
     }
 
@@ -535,6 +561,7 @@ impl TorrentEngine {
     }
 
     pub async fn shutdown(&self) {
+        self.web_seeds.stop_all();
         self.session.stop().await;
     }
 
