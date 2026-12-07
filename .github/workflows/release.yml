@@ -2,7 +2,7 @@ name: Release builds
 
 on:
   push:
-    tags: ["v*", "!v*-labs.*"] # labs builds: labs.yml
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
