@@ -287,7 +287,7 @@ fn probe_and_global_args() {
         cookies_from_browser: Some("firefox".into()),
         ..Default::default()
     };
-    let g = global_args(&tools, &o);
+    let g = global_args(&tools, &o, "https://x.com/a/status/1");
     let deno = format!("deno:{}", dir.join("deno.exe").display());
     assert_eq!(
         g,
@@ -305,7 +305,7 @@ fn probe_and_global_args() {
     );
     let mut enabled = o.clone();
     enabled.use_windows_certificate_store = true;
-    let with_system_trust = global_args(&tools, &enabled);
+    let with_system_trust = global_args(&tools, &enabled, "https://x.com/a/status/1");
     if cfg!(windows) {
         assert_eq!(
             &with_system_trust[..3],
@@ -321,9 +321,57 @@ fn probe_and_global_args() {
         ..tools.clone()
     };
     assert_eq!(
-        global_args(&t2, &o)[2],
+        global_args(&t2, &o, "u")[2],
         dir.join("ffmpeg.exe").to_string_lossy()
     );
+
+    // A host on the bypass list connects directly: an empty --proxy (#262).
+    let bypass = VideoOptions {
+        proxy: Some("socks5h://u:p@127.0.0.1:9050".into()),
+        proxy_bypass: vec!["localhost, *.x.com".into(), "youtube.com".into()],
+        ..Default::default()
+    };
+    let proxy_of = |url: &str| {
+        let g = global_args(&ToolPaths::default(), &bypass, url);
+        let i = g.iter().position(|a| a == "--proxy").unwrap();
+        g[i + 1].clone()
+    };
+    assert_eq!(proxy_of("https://cdn.x.com/v.mp4"), "");
+    assert_eq!(proxy_of("https://www.youtube.com/watch?v=1"), "");
+    assert_eq!(
+        proxy_of("https://x.com/a/status/1"),
+        "socks5h://u:p@127.0.0.1:9050"
+    );
+    assert_eq!(
+        proxy_of("https://vimeo.com/1"),
+        "socks5h://u:p@127.0.0.1:9050"
+    );
+}
+
+#[test]
+fn proxy_bypass_list() {
+    use prism_video::proxy_bypassed;
+    let list = |s: &str| vec![s.to_string()];
+    assert!(proxy_bypassed("localhost", &list("localhost, *.lan")));
+    assert!(proxy_bypassed("nas.lan", &list("localhost, *.lan")));
+    assert!(!proxy_bypassed("lan.example.com", &list("*.lan")));
+    assert!(proxy_bypassed("cdn.example.com", &list("example.com")));
+    assert!(proxy_bypassed("example.com", &list(".example.com")));
+    assert!(proxy_bypassed(
+        "EXAMPLE.com.",
+        &list("https://Example.com:443/")
+    ));
+    assert!(!proxy_bypassed("notexample.com", &list("example.com")));
+    assert!(proxy_bypassed("192.168.1.20", &list("192.168.*")));
+    assert!(!proxy_bypassed("10.0.0.1", &list("192.168.*")));
+    assert!(proxy_bypassed("::1", &list("[::1]")));
+    assert!(proxy_bypassed("printer", &list("<local>")));
+    assert!(!proxy_bypassed("printer.lan", &list("<local>")));
+    assert!(proxy_bypassed("anything.net", &list("*")));
+    assert!(!proxy_bypassed("anything.net", &[]));
+    assert!(proxy_bypassed("a.b.c.d", &list("a.*.d")));
+    assert!(!proxy_bypassed("a.b.c.e", &list("a.*.d")));
+    assert!(proxy_bypassed("x.com", &list("x.com\nother.net")));
 }
 
 #[test]
@@ -333,15 +381,15 @@ fn windows_certificate_store_args() {
         use_windows_certificate_store: false,
         ..Default::default()
     };
-    assert_eq!(global_args(&tools, &opts), ["--ignore-config"]);
+    assert_eq!(global_args(&tools, &opts, "u"), ["--ignore-config"]);
     opts.use_windows_certificate_store = true;
     if cfg!(windows) {
         assert_eq!(
-            global_args(&tools, &opts),
+            global_args(&tools, &opts, "u"),
             ["--ignore-config", "--compat-options", "no-certifi"]
         );
     } else {
-        assert_eq!(global_args(&tools, &opts), ["--ignore-config"]);
+        assert_eq!(global_args(&tools, &opts, "u"), ["--ignore-config"]);
     }
     assert_eq!(
         VideoOptions::default().use_windows_certificate_store,

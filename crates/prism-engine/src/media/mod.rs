@@ -539,6 +539,7 @@ impl MediaProgress {
             total_size: None,
             etag: None,
             last_modified: None,
+            content_encoding: None,
             resumable: true,
             segments: Vec::new(),
             media: Some(MediaResumeState {
@@ -998,6 +999,7 @@ async fn run_inner(
         etag: None,
         last_modified: None,
         accept_ranges: false,
+        content_encoding: None,
     }));
     job.set_state(DownloadState::Downloading);
 

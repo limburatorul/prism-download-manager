@@ -426,6 +426,7 @@ export interface VideoChoice {
 }
 
 export interface SubtitleTrack {
+  lang?: string;
   name?: string | null;
   auto: boolean;
   [k: string]: unknown;
@@ -446,7 +447,8 @@ export interface VideoInfo {
   isLive: boolean;
   liveStatus?: string | null;
   chapters: VideoChapter[];
-  subtitles: Record<string, SubtitleTrack | SubtitleTrack[] | unknown>;
+  /** Manual tracks first, then automatic captions (`auto: true`). */
+  subtitles: SubtitleTrack[] | Record<string, unknown>;
   formats: unknown[];
   choices: VideoChoice[];
   hasDrm: boolean;
