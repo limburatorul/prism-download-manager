@@ -1472,6 +1472,19 @@ impl Core {
         if !settings.hugging_face.token.is_empty() {
             settings.hugging_face.token = "(set)".into();
         }
+        // Remembered headers can hold a site's cookies and sign-in tokens: only their names go.
+        for rule in &mut settings.sites.header_rules {
+            let h = &mut rule.headers;
+            for v in [&mut h.referer, &mut h.user_agent, &mut h.cookies]
+                .into_iter()
+                .flatten()
+            {
+                *v = "(set)".into();
+            }
+            for (_, v) in &mut h.headers {
+                *v = "(set)".into();
+            }
+        }
         zip.start_file("settings.json", opts)?;
         zip.write_all(serde_json::to_string_pretty(&settings)?.as_bytes())?;
         let summary: Vec<serde_json::Value> = {
