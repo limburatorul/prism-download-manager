@@ -1378,5 +1378,10 @@
   "More details": "Más detalles",
   "Fewer details": "Menos detalles",
   "Turn off torrents": "Desactivar los torrents",
-  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Se rechazan los enlaces magnet y los archivos .torrent, y los torrents en curso se pausan. Desde el próximo inicio, Prism no se conecta en absoluto a la red de torrents."
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Se rechazan los enlaces magnet y los archivos .torrent, y los torrents en curso se pausan. Desde el próximo inicio, Prism no se conecta en absoluto a la red de torrents.",
+  "Try the rules": "Probar las reglas",
+  "The file's address or the page it's on": "La dirección del archivo o de la página en la que está",
+  "Empty = the end of the address": "Vacío = el final de la dirección",
+  "0 = not known": "0 = desconocido",
+  "No rule matches": "Ninguna regla coincide"
 }

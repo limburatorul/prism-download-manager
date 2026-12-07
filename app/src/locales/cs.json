@@ -1402,5 +1402,10 @@
   "More details": "Další podrobnosti",
   "Fewer details": "Méně podrobností",
   "Turn off torrents": "Vypnout torrenty",
-  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Magnet odkazy a soubory .torrent jsou odmítnuty a běžící torrenty se pozastaví. Od příštího spuštění se Prism k síti torrentů vůbec nepřipojuje."
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Magnet odkazy a soubory .torrent jsou odmítnuty a běžící torrenty se pozastaví. Od příštího spuštění se Prism k síti torrentů vůbec nepřipojuje.",
+  "Try the rules": "Vyzkoušet pravidla",
+  "The file's address or the page it's on": "Adresa souboru nebo stránky, na které je",
+  "Empty = the end of the address": "Prázdné = konec adresy",
+  "0 = not known": "0 = neznámá",
+  "No rule matches": "Žádné pravidlo neodpovídá"
 }

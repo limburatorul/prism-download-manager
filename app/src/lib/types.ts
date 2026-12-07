@@ -436,6 +436,14 @@ export interface CaptureInfo {
 }
 
 /** A download rule (#220): every condition it has must match; empty actions leave Prism's choice. */
+/** Where a download goes after the download rules: the rule's name when one matched. */
+export interface Placement {
+  category: string;
+  saveDir: string;
+  rule: string | null;
+  queueId: string | null;
+}
+
 export interface DownloadRule {
   name: string;
   enabled: boolean;

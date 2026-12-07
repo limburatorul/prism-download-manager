@@ -1330,5 +1330,10 @@
   "More details": "詳細表示",
   "Fewer details": "簡易表示",
   "Turn off torrents": "トレントをオフにする",
-  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "マグネットリンクと .torrent ファイルは受け付けず、実行中のトレントは一時停止します。次回の起動からは、Prism はトレントネットワークに一切接続しません。"
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "マグネットリンクと .torrent ファイルは受け付けず、実行中のトレントは一時停止します。次回の起動からは、Prism はトレントネットワークに一切接続しません。",
+  "Try the rules": "ルールを試す",
+  "The file's address or the page it's on": "ファイルのアドレス、またはファイルがあるページのアドレス",
+  "Empty = the end of the address": "空欄 = アドレスの末尾",
+  "0 = not known": "0 = 不明",
+  "No rule matches": "一致するルールはありません"
 }

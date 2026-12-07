@@ -1354,5 +1354,10 @@
   "More details": "Daha fazla ayrıntı",
   "Fewer details": "Daha az ayrıntı",
   "Turn off torrents": "Torrentleri kapat",
-  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Magnet bağlantıları ve .torrent dosyaları reddedilir, çalışan torrentler duraklatılır. Bir sonraki başlatmadan itibaren Prism torrent ağına hiç bağlanmaz."
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Magnet bağlantıları ve .torrent dosyaları reddedilir, çalışan torrentler duraklatılır. Bir sonraki başlatmadan itibaren Prism torrent ağına hiç bağlanmaz.",
+  "Try the rules": "Kuralları dene",
+  "The file's address or the page it's on": "Dosyanın adresi ya da bulunduğu sayfanın adresi",
+  "Empty = the end of the address": "Boş = adresin sonu",
+  "0 = not known": "0 = bilinmiyor",
+  "No rule matches": "Eşleşen kural yok"
 }

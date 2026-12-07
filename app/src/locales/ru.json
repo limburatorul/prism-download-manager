@@ -1402,5 +1402,10 @@
   "More details": "Подробнее",
   "Fewer details": "Меньше сведений",
   "Turn off torrents": "Отключить торренты",
-  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Magnet-ссылки и файлы .torrent отклоняются, а запущенные торренты приостанавливаются. Со следующего запуска Prism вообще не подключается к торрент-сети."
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Magnet-ссылки и файлы .torrent отклоняются, а запущенные торренты приостанавливаются. Со следующего запуска Prism вообще не подключается к торрент-сети.",
+  "Try the rules": "Проверить правила",
+  "The file's address or the page it's on": "Адрес файла или страницы, на которой он находится",
+  "Empty = the end of the address": "Пусто = конец адреса",
+  "0 = not known": "0 = неизвестен",
+  "No rule matches": "Ни одно правило не подходит"
 }
