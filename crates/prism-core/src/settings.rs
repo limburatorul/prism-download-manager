@@ -328,6 +328,9 @@ pub struct Connection {
     /// Trackers added to every torrent next to its own (#175), as the user typed them; see
     /// [`Connection::extra_trackers`].
     pub torrent_trackers: Vec<String>,
+    /// Torrents turned off (#293): the torrent session (peers, trackers, DHT) doesn't start,
+    /// and magnets and .torrent files are refused.
+    pub torrents_off: bool,
 }
 
 impl Connection {
@@ -356,6 +359,7 @@ impl Default for Connection {
             http_version: HttpVersion::Http1,
             max_connections_per_host: 0,
             torrent_trackers: Vec::new(),
+            torrents_off: false,
         }
     }
 }

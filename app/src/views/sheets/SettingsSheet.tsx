@@ -425,6 +425,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
           </Row>
         </Group>
         <Group title={t("Torrents")}>
+          <Toggle title={t("Turn off torrents")} hint={t("Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.")} value={s.connection.torrentsOff ?? false} onChange={(v) => save({ connection: { torrentsOff: v } })} />
           <Row title={t("Extra trackers")} hint={t("Added to every torrent next to its own; private torrents keep only theirs")} align="start">
             <ListField value={s.connection.torrentTrackers ?? []} onCommit={(v) => save({ connection: { torrentTrackers: v } })} label={t("Extra trackers")} placeholder="udp://tracker.example.org:1337/announce" rows={3} />
           </Row>

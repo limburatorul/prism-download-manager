@@ -1448,5 +1448,7 @@
   "Greek": "اليونانية",
   "Prism speaks Greek.": "يتحدث Prism اليونانية الآن.",
   "More details": "مزيد من التفاصيل",
-  "Fewer details": "تفاصيل أقل"
+  "Fewer details": "تفاصيل أقل",
+  "Turn off torrents": "إيقاف التورنت",
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "تُرفض روابط المغناطيس وملفات ‎.torrent، وتتوقف التورنتات الجارية مؤقتًا. ومن التشغيل التالي، لا يتصل Prism بشبكة التورنت إطلاقًا."
 }

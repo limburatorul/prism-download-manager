@@ -271,13 +271,14 @@ impl Core {
             core.start_clipboard_monitor();
         }
         // Torrents that were active need the session; start it lazily in the background.
-        if core
-            .0
-            .state
-            .lock()
-            .items
-            .values()
-            .any(|i| i.kind == ItemKind::Torrent && !i.trashed)
+        if !core.settings().connection.torrents_off
+            && core
+                .0
+                .state
+                .lock()
+                .items
+                .values()
+                .any(|i| i.kind == ItemKind::Torrent && !i.trashed)
         {
             let c = core.clone();
             tokio::spawn(async move {
@@ -391,16 +392,20 @@ impl Core {
     // ----- settings -----------------------------------------------------------------------
 
     pub fn update_settings(&self, patch: &serde_json::Value) -> Result<Settings> {
-        let settings = {
+        let (settings, was_off) = {
             let mut st = self.0.state.lock();
+            let was_off = st.settings.connection.torrents_off;
             let mut s = st.settings.clone();
             s.apply_patch(patch).context("invalid settings")?;
             st.settings = s.clone();
-            s
+            (s, was_off)
         };
         self.0
             .db
             .set_setting("settings", &serde_json::to_string(&settings)?)?;
+        if settings.connection.torrents_off && !was_off {
+            self.pause_torrents();
+        }
         self.apply_runtime_settings();
         self.emit(CoreEvent::SettingsChanged(Box::new(settings.clone())));
         Ok(settings)
@@ -1201,6 +1206,11 @@ impl Core {
     // ----- torrent & clipboard ------------------------------------------------------------------
 
     pub(crate) async fn torrent_engine(&self) -> Result<&prism_torrent::TorrentEngine> {
+        if self.settings().connection.torrents_off {
+            return Err(anyhow!(
+                "Torrents are turned off (Settings → Connection → Torrents)"
+            ));
+        }
         let data_dir = self.0.data_dir.clone();
         let default_dir = self.settings().downloads.default_dir;
         let keep = self.torrents_to_keep();
@@ -1251,6 +1261,23 @@ impl Core {
             }
         }
         move |hash: &str| active.contains(hash) || (unknown && !finished.contains(hash))
+    }
+
+    /// Torrents just turned off: the running and waiting ones are paused. A session already
+    /// started stays until Prism restarts, with nothing to download or share.
+    fn pause_torrents(&self) {
+        let ids: Vec<String> = {
+            let st = self.0.state.lock();
+            st.items
+                .values()
+                .filter(|i| {
+                    i.kind == ItemKind::Torrent
+                        && (i.status.is_active() || i.status == Status::Queued)
+                })
+                .map(|i| i.id.clone())
+                .collect()
+        };
+        self.pause_items(&ids);
     }
 
     fn start_clipboard_monitor(&self) {

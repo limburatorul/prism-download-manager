@@ -1328,5 +1328,7 @@
   "Greek": "Tiếng Hy Lạp",
   "Prism speaks Greek.": "Prism đã có tiếng Hy Lạp.",
   "More details": "Thêm chi tiết",
-  "Fewer details": "Ít chi tiết hơn"
+  "Fewer details": "Ít chi tiết hơn",
+  "Turn off torrents": "Tắt torrent",
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Liên kết magnet và tệp .torrent bị từ chối, các torrent đang chạy sẽ tạm dừng. Từ lần khởi động tiếp theo, Prism hoàn toàn không kết nối với mạng torrent."
 }

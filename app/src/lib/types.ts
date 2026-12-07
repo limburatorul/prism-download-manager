@@ -279,6 +279,7 @@ export interface Settings {
     maxConnectionsPerHost: number;
     /** Trackers added to every torrent next to its own (#175). */
     torrentTrackers?: string[];
+    torrentsOff?: boolean;
   };
   proxy: {
     mode: "none" | "system" | "http" | "socks5";

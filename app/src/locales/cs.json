@@ -1400,5 +1400,7 @@
   "Greek": "Řečtina",
   "Prism speaks Greek.": "Prism mluví řecky.",
   "More details": "Další podrobnosti",
-  "Fewer details": "Méně podrobností"
+  "Fewer details": "Méně podrobností",
+  "Turn off torrents": "Vypnout torrenty",
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Magnet odkazy a soubory .torrent jsou odmítnuty a běžící torrenty se pozastaví. Od příštího spuštění se Prism k síti torrentů vůbec nepřipojuje."
 }

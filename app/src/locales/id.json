@@ -1328,5 +1328,7 @@
   "Greek": "Yunani",
   "Prism speaks Greek.": "Prism kini tersedia dalam bahasa Yunani.",
   "More details": "Detail lainnya",
-  "Fewer details": "Lebih sedikit detail"
+  "Fewer details": "Lebih sedikit detail",
+  "Turn off torrents": "Matikan torrent",
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "Tautan magnet dan file .torrent ditolak, dan torrent yang berjalan dijeda. Mulai saat dijalankan berikutnya, Prism sama sekali tidak terhubung ke jaringan torrent."
 }

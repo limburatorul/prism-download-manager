@@ -1328,5 +1328,7 @@
   "Greek": "希腊语",
   "Prism speaks Greek.": "Prism 现已支持希腊语。",
   "More details": "详细信息",
-  "Fewer details": "简略信息"
+  "Fewer details": "简略信息",
+  "Turn off torrents": "关闭种子下载",
+  "Magnets and .torrent files are refused, and running torrents pause. From the next start, Prism doesn’t connect to the torrent network at all.": "将拒绝磁力链接和 .torrent 文件，正在进行的种子任务会暂停。从下次启动起，Prism 完全不连接种子网络。"
 }

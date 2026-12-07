@@ -3459,4 +3459,21 @@ mod file_name_tests {
         assert_eq!(info.save_dir, study);
         core.shutdown().await;
     }
+
+    // #293: with torrents off, the session doesn't start and a magnet is refused.
+    #[tokio::test]
+    async fn torrents_off_starts_no_session() {
+        let tmp = tempfile::tempdir().unwrap();
+        let core = core_in(tmp.path()).await;
+        core.update_settings(&json!({"connection": {"torrentsOff": true}}))
+            .unwrap();
+        let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+        let err = core
+            .inspect_torrent(prism_torrent::TorrentSource::Url(magnet.into()))
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("Torrents are turned off"), "{err}");
+        assert!(core.0.torrent.get().is_none());
+        core.shutdown().await;
+    }
 }
