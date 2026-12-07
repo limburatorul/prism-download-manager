@@ -1342,5 +1342,8 @@
   "Only from the sites below": "仅限下面的网站",
   "From no site": "不接受任何网站",
   "Sites that may sign in": "允许使用登录信息的网站",
-  "The page or the file's address; wildcards allowed": "页面或文件的地址；可使用通配符"
+  "The page or the file's address; wildcards allowed": "页面或文件的地址；可使用通配符",
+  "System title bar": "系统标题栏",
+  "The system's own title bar and window frame instead of Prism's": "使用系统自己的标题栏和窗口边框，而不是 Prism 的",
+  "Sidebar sections": "侧边栏分区"
 }

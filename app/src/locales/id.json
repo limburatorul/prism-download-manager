@@ -1342,5 +1342,8 @@
   "Only from the sites below": "Hanya dari situs di bawah",
   "From no site": "Dari tidak ada situs",
   "Sites that may sign in": "Situs yang boleh login",
-  "The page or the file's address; wildcards allowed": "Halaman atau alamat file; wildcard diizinkan"
+  "The page or the file's address; wildcards allowed": "Halaman atau alamat file; wildcard diizinkan",
+  "System title bar": "Bilah judul sistem",
+  "The system's own title bar and window frame instead of Prism's": "Bilah judul dan bingkai jendela milik sistem, bukan milik Prism",
+  "Sidebar sections": "Bagian bilah samping"
 }

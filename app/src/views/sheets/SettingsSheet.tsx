@@ -882,6 +882,7 @@ function Appearance({ s }: { s: Settings }) {
         <Group title={t("Materials & motion")}>
           <Toggle title={t("Liquid glass")} hint={t("Frosted, translucent sidebar & toolbars")} value={!s.appearance.reduceTransparency} onChange={(v) => save({ appearance: { reduceTransparency: !v } })} />
           <Toggle title={t("Window material")} hint={IS_MAC ? t("Vibrancy behind the window (restart window)") : t("Mica / vibrancy behind the window (restart window)")} value={s.appearance.windowMaterial} onChange={(v) => save({ appearance: { windowMaterial: v } })} />
+          <Toggle title={t("System title bar")} hint={t("The system's own title bar and window frame instead of Prism's")} value={!!s.appearance.systemTitleBar} onChange={(v) => save({ appearance: { systemTitleBar: v } })} />
           <Row title={t("Motion")}>
             <Segmented
               size="sm"
@@ -925,6 +926,22 @@ function Appearance({ s }: { s: Settings }) {
           </Row>
         </Group>
       </div>
+      <Group title={t("Sidebar sections")}>
+        {/* #224; categories have their own switch above. */}
+        {(["queues", "tools", "grabber"] as const).map((id) => {
+          const hidden = s.appearance.hiddenSections ?? [];
+          const label = { queues: t("Queues"), tools: t("Tools"), grabber: t("Grabber") }[id];
+          return (
+            <Row key={id} title={label}>
+              <Switch
+                checked={!hidden.includes(id)}
+                label={label}
+                onChange={(v) => save({ appearance: { hiddenSections: v ? hidden.filter((x) => x !== id) : [...hidden, id] } })}
+              />
+            </Row>
+          );
+        })}
+      </Group>
       <Group title={t("Toolbar buttons")}>
         {/* Each with its toolbar icon, to tell which button it is (#224). */}
         {TOOLBAR_TOOLS.map(([id, label, icon]) => {

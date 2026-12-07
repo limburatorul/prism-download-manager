@@ -1414,5 +1414,8 @@
   "Only from the sites below": "Только с сайтов ниже",
   "From no site": "Ни с одного сайта",
   "Sites that may sign in": "Сайты, которым разрешён вход",
-  "The page or the file's address; wildcards allowed": "Страница или адрес файла; можно использовать подстановочные знаки"
+  "The page or the file's address; wildcards allowed": "Страница или адрес файла; можно использовать подстановочные знаки",
+  "System title bar": "Системная строка заголовка",
+  "The system's own title bar and window frame instead of Prism's": "Строка заголовка и рамка окна системы вместо собственных Prism",
+  "Sidebar sections": "Разделы боковой панели"
 }

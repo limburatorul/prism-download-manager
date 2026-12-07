@@ -238,6 +238,8 @@ export interface Settings {
     motion: "system" | "full" | "reduced";
     reduceTransparency: boolean;
     windowMaterial: boolean;
+    /** The system's title bar and frame instead of Prism's (#236). */
+    systemTitleBar?: boolean;
     visibleColumns: string[];
     /** Just the download list: no sidebar, details pane or tips. */
     compactView: boolean;
@@ -246,6 +248,8 @@ export interface Settings {
     startView?: "all" | "unfinished";
     /** Toolbar buttons hidden in Settings › Appearance (ids from `TOOLBAR_TOOLS`). */
     hiddenTools?: string[];
+    /** Sidebar sections hidden (#224): "queues", "tools", "grabber". */
+    hiddenSections?: string[];
     /** Interface size in percent (#86), see `lib/zoom.ts`. */
     uiScale?: number;
   };

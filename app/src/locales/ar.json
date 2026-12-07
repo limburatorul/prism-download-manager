@@ -1462,5 +1462,8 @@
   "Only from the sites below": "من المواقع أدناه فقط",
   "From no site": "من لا موقع",
   "Sites that may sign in": "المواقع المسموح لها بتسجيل الدخول",
-  "The page or the file's address; wildcards allowed": "الصفحة أو عنوان الملف؛ يُسمح بأحرف البدل"
+  "The page or the file's address; wildcards allowed": "الصفحة أو عنوان الملف؛ يُسمح بأحرف البدل",
+  "System title bar": "شريط عنوان النظام",
+  "The system's own title bar and window frame instead of Prism's": "شريط العنوان وإطار النافذة الخاصان بالنظام بدلًا من الخاصين بـ Prism",
+  "Sidebar sections": "أقسام الشريط الجانبي"
 }

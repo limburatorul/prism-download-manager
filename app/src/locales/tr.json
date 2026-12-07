@@ -1366,5 +1366,8 @@
   "Only from the sites below": "Yalnızca aşağıdaki sitelerden",
   "From no site": "Hiçbir siteden",
   "Sites that may sign in": "Oturum açabilecek siteler",
-  "The page or the file's address; wildcards allowed": "Sayfa ya da dosyanın adresi; joker karakterlere izin verilir"
+  "The page or the file's address; wildcards allowed": "Sayfa ya da dosyanın adresi; joker karakterlere izin verilir",
+  "System title bar": "Sistem başlık çubuğu",
+  "The system's own title bar and window frame instead of Prism's": "Prism'inkiler yerine sistemin kendi başlık çubuğu ve pencere çerçevesi",
+  "Sidebar sections": "Kenar çubuğu bölümleri"
 }

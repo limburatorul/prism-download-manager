@@ -1414,5 +1414,8 @@
   "Only from the sites below": "Jen z webů níže",
   "From no site": "Z žádného webu",
   "Sites that may sign in": "Weby, které se smí přihlásit",
-  "The page or the file's address; wildcards allowed": "Stránka nebo adresa souboru; zástupné znaky povoleny"
+  "The page or the file's address; wildcards allowed": "Stránka nebo adresa souboru; zástupné znaky povoleny",
+  "System title bar": "Systémové záhlaví okna",
+  "The system's own title bar and window frame instead of Prism's": "Vlastní záhlaví a rámeček okna systému místo těch od Prismu",
+  "Sidebar sections": "Oddíly postranního panelu"
 }

@@ -1342,5 +1342,8 @@
   "Only from the sites below": "下のサイトからのみ",
   "From no site": "どのサイトからも受け取らない",
   "Sites that may sign in": "サインイン情報を使えるサイト",
-  "The page or the file's address; wildcards allowed": "ページまたはファイルのアドレス。ワイルドカード可"
+  "The page or the file's address; wildcards allowed": "ページまたはファイルのアドレス。ワイルドカード可",
+  "System title bar": "システムのタイトル バー",
+  "The system's own title bar and window frame instead of Prism's": "Prism のものではなく、システムのタイトル バーとウィンドウ枠を使います",
+  "Sidebar sections": "サイドバーのセクション"
 }

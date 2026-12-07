@@ -1366,5 +1366,8 @@
   "Only from the sites below": "Nur von den Websites unten",
   "From no site": "Von keiner Website",
   "Sites that may sign in": "Websites mit Anmeldung",
-  "The page or the file's address; wildcards allowed": "Die Seite oder die Adresse der Datei; Platzhalter erlaubt"
+  "The page or the file's address; wildcards allowed": "Die Seite oder die Adresse der Datei; Platzhalter erlaubt",
+  "System title bar": "Titelleiste des Systems",
+  "The system's own title bar and window frame instead of Prism's": "Die Titelleiste und den Fensterrahmen des Systems statt der von Prism",
+  "Sidebar sections": "Bereiche der Seitenleiste"
 }

@@ -1390,5 +1390,8 @@
   "Only from the sites below": "Somente dos sites abaixo",
   "From no site": "De nenhum site",
   "Sites that may sign in": "Sites que podem fazer login",
-  "The page or the file's address; wildcards allowed": "A página ou o endereço do arquivo; curingas permitidos"
+  "The page or the file's address; wildcards allowed": "A página ou o endereço do arquivo; curingas permitidos",
+  "System title bar": "Barra de título do sistema",
+  "The system's own title bar and window frame instead of Prism's": "A barra de título e a moldura da janela do sistema em vez das do Prism",
+  "Sidebar sections": "Seções da barra lateral"
 }
