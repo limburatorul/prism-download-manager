@@ -1383,5 +1383,12 @@
   "The file's address or the page it's on": "La dirección del archivo o de la página en la que está",
   "Empty = the end of the address": "Vacío = el final de la dirección",
   "0 = not known": "0 = desconocido",
-  "No rule matches": "Ninguna regla coincide"
+  "No rule matches": "Ninguna regla coincide",
+  "Browser sign-in": "Inicio de sesión del navegador",
+  "The cookies and sign-in headers the browser sends with a download, for files that need you signed in": "Las cookies y los encabezados de inicio de sesión que el navegador envía con una descarga, para archivos que requieren haber iniciado sesión",
+  "From every site": "De todos los sitios",
+  "Only from the sites below": "Solo de los sitios de abajo",
+  "From no site": "De ningún sitio",
+  "Sites that may sign in": "Sitios que pueden iniciar sesión",
+  "The page or the file's address; wildcards allowed": "La página o la dirección del archivo; se permiten comodines"
 }

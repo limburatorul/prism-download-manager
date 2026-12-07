@@ -1407,5 +1407,12 @@
   "The file's address or the page it's on": "Adresa souboru nebo stránky, na které je",
   "Empty = the end of the address": "Prázdné = konec adresy",
   "0 = not known": "0 = neznámá",
-  "No rule matches": "Žádné pravidlo neodpovídá"
+  "No rule matches": "Žádné pravidlo neodpovídá",
+  "Browser sign-in": "Přihlášení z prohlížeče",
+  "The cookies and sign-in headers the browser sends with a download, for files that need you signed in": "Soubory cookie a přihlašovací hlavičky, které prohlížeč posílá se stahováním, pro soubory vyžadující přihlášení",
+  "From every site": "Ze všech webů",
+  "Only from the sites below": "Jen z webů níže",
+  "From no site": "Z žádného webu",
+  "Sites that may sign in": "Weby, které se smí přihlásit",
+  "The page or the file's address; wildcards allowed": "Stránka nebo adresa souboru; zástupné znaky povoleny"
 }

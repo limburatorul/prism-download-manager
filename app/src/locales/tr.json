@@ -1359,5 +1359,12 @@
   "The file's address or the page it's on": "Dosyanın adresi ya da bulunduğu sayfanın adresi",
   "Empty = the end of the address": "Boş = adresin sonu",
   "0 = not known": "0 = bilinmiyor",
-  "No rule matches": "Eşleşen kural yok"
+  "No rule matches": "Eşleşen kural yok",
+  "Browser sign-in": "Tarayıcı oturumu",
+  "The cookies and sign-in headers the browser sends with a download, for files that need you signed in": "Tarayıcının bir indirmeyle gönderdiği çerezler ve oturum açma üstbilgileri; oturum açmayı gerektiren dosyalar için",
+  "From every site": "Her siteden",
+  "Only from the sites below": "Yalnızca aşağıdaki sitelerden",
+  "From no site": "Hiçbir siteden",
+  "Sites that may sign in": "Oturum açabilecek siteler",
+  "The page or the file's address; wildcards allowed": "Sayfa ya da dosyanın adresi; joker karakterlere izin verilir"
 }
