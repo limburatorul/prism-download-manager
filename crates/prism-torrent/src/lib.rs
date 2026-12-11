@@ -24,11 +24,11 @@ const PEER_SILENCE: Duration = Duration::from_secs(150);
 
 /// The port Prism listens on for peers when it is free (librqbit's own default).
 const LISTEN_PORT: u16 = 4240;
+
 /// uTP (over UDP) next to TCP: many peers prefer it, and some speak nothing else; librqbit calls
 /// peers over uTP only while it listens for it. Not on Windows: there an ICMP "port unreachable"
 /// for an earlier send makes the next receive fail (WSAECONNRESET), and librqbit-utp 0.7 then
 /// stops its dispatcher for good, logging "dispatcher dead" every 10 s.
-// ponytail: TCP only on Windows until librqbit-utp survives WSAECONNRESET.
 const LISTENER_MODE: ListenerMode = if cfg!(windows) {
     ListenerMode::TcpOnly
 } else {

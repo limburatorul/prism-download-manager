@@ -1,4 +1,5 @@
 import { checkForUpdates } from "../UpdateBanner";
+import { SIDEBAR_SECTIONS } from "../Sidebar";
 import { TOOLBAR_TOOLS } from "../Toolbar";
 import { BrowserConnect, useExtensionStatus } from "../BrowserConnect";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -196,7 +197,7 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
  * value and, for a newly chosen file, its path.
  */
 function SoundSelect({ label, kind, file, value, builtIn, onPick }: { label: string; kind: string; file: string; value: string; builtIn?: { value: string; label: string }[]; onPick: (v: string, file?: string) => void }) {
-  const fileName = file.split(/[\/]/).pop();
+  const fileName = file.split(/[\\/]/).pop();
   const options = [
     ...(builtIn ?? [{ value: "default", label: t("Prism's sound") }]),
     ...(file ? [{ value: "custom", label: fileName ?? file }] : []),
@@ -929,22 +930,6 @@ function Appearance({ s }: { s: Settings }) {
           </Row>
         </Group>
       </div>
-      <Group title={t("Sidebar sections")}>
-        {/* #224; categories have their own switch above. */}
-        {(["queues", "tools", "grabber"] as const).map((id) => {
-          const hidden = s.appearance.hiddenSections ?? [];
-          const label = { queues: t("Queues"), tools: t("Tools"), grabber: t("Grabber") }[id];
-          return (
-            <Row key={id} title={label}>
-              <Switch
-                checked={!hidden.includes(id)}
-                label={label}
-                onChange={(v) => save({ appearance: { hiddenSections: v ? hidden.filter((x) => x !== id) : [...hidden, id] } })}
-              />
-            </Row>
-          );
-        })}
-      </Group>
       <Group title={t("Toolbar buttons")}>
         {/* Each with its toolbar icon, to tell which button it is (#224). */}
         {TOOLBAR_TOOLS.map(([id, label, icon]) => {
@@ -962,6 +947,27 @@ function Appearance({ s }: { s: Settings }) {
                 checked={!hidden.includes(id)}
                 label={t(label)}
                 onChange={(v) => save({ appearance: { hiddenTools: v ? hidden.filter((x) => x !== id) : [...hidden, id] } })}
+              />
+            </Row>
+          );
+        })}
+      </Group>
+      <Group title={t("Sidebar sections")}>
+        {SIDEBAR_SECTIONS.map(([id, label, icon]) => {
+          const hidden = s.appearance.hiddenSidebar ?? [];
+          return (
+            <Row
+              key={id}
+              title={
+                <span className="inline">
+                  <Icon name={icon} size={16} /> {t(label)}
+                </span>
+              }
+            >
+              <Switch
+                checked={!hidden.includes(id)}
+                label={t(label)}
+                onChange={(v) => save({ appearance: { hiddenSidebar: v ? hidden.filter((x) => x !== id) : [...hidden, id] } })}
               />
             </Row>
           );

@@ -55,20 +55,32 @@ function ToolItem({ icon, label, tab }: { icon: IconName; label: string; tab: "c
   );
 }
 
+/** The sidebar sections that can be hidden in Settings › Appearance (#224), with their icons.
+ *  Categories have their own setting; queues and the grabber stay in the toolbar. */
+export const SIDEBAR_SECTIONS = [
+  ["queues", "Queues", "queue"],
+  ["tools", "Tools", "convert"],
+  ["grabber", "Grabber", "grabber"],
+] as const;
+
 export function Sidebar() {
   const items = useApp((s) => s.items);
   const c = useMemo(() => counts({ items } as AppState), [items]);
   const categories = useApp((s) => s.categories);
   const showCategories = useApp((s) => s.settings?.appearance.showCategories ?? true);
-  const hiddenSections = useApp((s) => s.settings?.appearance.hiddenSections) ?? [];
-  const showQueues = !hiddenSections.includes("queues");
-  const showGrabber = !hiddenSections.includes("grabber");
-  // A category, queue or project hidden from the sidebar can't stay the view nobody can leave by its own entry.
+  // A category hidden from the sidebar can't stay the view nobody can leave by its own entry.
+  useEffect(() => {
+    if (!showCategories && useApp.getState().view.kind === "category") useApp.getState().setView({ kind: "all" });
+  }, [showCategories]);
+  const hiddenSidebar = useApp((s) => s.settings?.appearance.hiddenSidebar);
+  const hidden = new Set(hiddenSidebar ?? []);
+  const showQueues = !hidden.has("queues");
+  const showGrabber = !hidden.has("grabber");
+  // Likewise for a queue or grabber project whose section was just hidden.
   useEffect(() => {
     const kind = useApp.getState().view.kind;
-    if ((!showCategories && kind === "category") || (!showQueues && kind === "queue") || (!showGrabber && kind === "grabber"))
-      useApp.getState().setView({ kind: "all" });
-  }, [showCategories, showQueues, showGrabber]);
+    if ((!showQueues && kind === "queue") || (!showGrabber && kind === "grabber")) useApp.getState().setView({ kind: "all" });
+  }, [showQueues, showGrabber]);
   const queues = useApp((s) => s.queues);
   const projects = useApp((s) => s.grabberProjects);
   const ui = useUi.getState;
@@ -180,7 +192,7 @@ export function Sidebar() {
           />
         ))}
 
-        {!hiddenSections.includes("tools") && (
+        {!hidden.has("tools") && (
           <>
             <Section title={t("Tools")} />
             <ToolItem icon="convert" label={t("Convert")} tab="convert" />
@@ -209,6 +221,8 @@ export function Sidebar() {
             }
           />
         ))}
+        {/* Trash sits under the Grabber heading; without it, a line keeps it out of the section above. */}
+        {!showGrabber && <div className="side-divider" role="separator" />}
         <NavItem
           view={{ kind: "trash" }}
           icon="trash"
