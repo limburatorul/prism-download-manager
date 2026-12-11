@@ -556,3 +556,46 @@ async fn the_files_of_an_added_torrent_can_change() {
     assert!(engine.set_only_files("0123", &[0]).await.is_err());
     engine.shutdown().await;
 }
+
+/// The real thing (#281): an Internet Archive torrent, with no peers at all (the engine is
+/// offline), gets its song from the archive's web seed. (Its last piece holds the archive's own
+/// metadata files, changed since the torrent was made: no mirror can give that one.) Needs the
+/// network:
+/// `cargo test -p prism-torrent --test layout -- --ignored internet_archive`.
+#[tokio::test]
+#[ignore]
+async fn an_internet_archive_torrent_downloads_from_its_web_seed() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = TorrentSource::Url(
+        "https://archive.org/download/si-menor-7-e-quinta-abaixada/si-menor-7-e-quinta-abaixada_archive.torrent"
+            .into(),
+    );
+    let engine = TorrentEngine::start_offline(dir.path().to_path_buf())
+        .await
+        .unwrap();
+    let meta = engine.inspect(&source).await.unwrap();
+    let file = meta
+        .files
+        .iter()
+        .find(|f| f.path.ends_with(".m4a"))
+        .unwrap()
+        .clone();
+    let hash = engine
+        .add(&source, dir.path(), Some(vec![file.index]), false)
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(120), async {
+        while !engine.progress(&hash).unwrap().finished {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("no data from the web seed: {:?}", engine.progress(&hash)));
+    let path = prism_torrent::content_path(dir.path(), &meta).join(&file.path);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().len(),
+        file.size,
+        "{file:?}"
+    );
+    engine.shutdown().await;
+}
