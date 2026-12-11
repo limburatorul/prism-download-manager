@@ -1422,5 +1422,6 @@
   "The file's address or the page it's on": "Адрес файла или страницы, на которой он находится",
   "Empty = the end of the address": "Пусто = конец адреса",
   "0 = not known": "0 = неизвестен",
-  "No rule matches": "Ни одно правило не подходит"
+  "No rule matches": "Ни одно правило не подходит",
+  "Choose files": "Выбрать файлы"
 }

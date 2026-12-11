@@ -1350,5 +1350,6 @@
   "The file's address or the page it's on": "Địa chỉ của tệp hoặc của trang chứa tệp",
   "Empty = the end of the address": "Để trống = phần cuối của địa chỉ",
   "0 = not known": "0 = không rõ",
-  "No rule matches": "Không có quy tắc nào khớp"
+  "No rule matches": "Không có quy tắc nào khớp",
+  "Choose files": "Chọn tệp"
 }

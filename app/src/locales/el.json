@@ -1374,5 +1374,6 @@
   "The file's address or the page it's on": "Η διεύθυνση του αρχείου ή της σελίδας όπου βρίσκεται",
   "Empty = the end of the address": "Κενό = το τέλος της διεύθυνσης",
   "0 = not known": "0 = άγνωστο",
-  "No rule matches": "Κανένας κανόνας δεν ταιριάζει"
+  "No rule matches": "Κανένας κανόνας δεν ταιριάζει",
+  "Choose files": "Επιλογή αρχείων"
 }

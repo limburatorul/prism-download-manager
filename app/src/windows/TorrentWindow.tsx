@@ -15,8 +15,11 @@ import type { StartMode } from "../lib/types";
 import { attempt } from "../lib/ui";
 import { pickFolder, win } from "../lib/win";
 
-/** "Add torrent": the torrent's files, where they go and when they start, laid out like the Download File window. */
-export default function TorrentWindow({ source }: { source: string }) {
+/**
+ * "Add torrent": the torrent's files, where they go and when they start, laid out like the Download File window.
+ * With `itemId`, the files of a torrent already added (#314): only the list, saved for it.
+ */
+export default function TorrentWindow({ source, itemId }: { source?: string; itemId?: string }) {
   const categories = useApp((s) => s.categories);
   const showCats = useCategoriesShown();
   const queues = useApp((s) => s.queues);
@@ -37,6 +40,14 @@ export default function TorrentWindow({ source }: { source: string }) {
   useEffect(() => {
     void (async () => {
       try {
+        if (itemId) {
+          const { meta: m, selected } = await api.torrentFiles(itemId);
+          setMeta(m);
+          setSel(new Set(selected));
+          setOpen(new Set(buildTree(m.files).children.filter((c) => c.children.length).slice(0, 3).map((c) => c.path)));
+          return;
+        }
+        if (!source) return;
         const s: TorrentSource = /^(magnet:|https?:)/i.test(source) ? { type: "url", value: source } : await api.readTorrentFile(source);
         setSrc(s);
         const m = await api.inspectTorrent(s);
@@ -51,7 +62,7 @@ export default function TorrentWindow({ source }: { source: string }) {
         setError(e instanceof Error ? e.message : String(e));
       }
     })();
-  }, [source]);
+  }, [source, itemId]);
 
   useEffect(() => {
     if (!dir) return;
@@ -81,6 +92,14 @@ export default function TorrentWindow({ source }: { source: string }) {
     );
     setBusy(false);
     if (item) void win.close();
+  };
+
+  const save = async () => {
+    if (!itemId) return;
+    setBusy(true);
+    const ok = await attempt(api.setTorrentFiles(itemId, [...sel]).then(() => true), t("Could not change the download"));
+    setBusy(false);
+    if (ok) void win.close();
   };
 
   const row = (node: TreeNode, depth: number): React.ReactNode => {
@@ -119,7 +138,7 @@ export default function TorrentWindow({ source }: { source: string }) {
   };
 
   return (
-    <WindowFrame kind="torrent" title={t("Add torrent")} icon={<Icon name="magnet" size={17} className="text-accent" />} className="torrent">
+    <WindowFrame kind="torrent" title={itemId ? t("Choose files") : t("Add torrent")} icon={<Icon name="magnet" size={17} className="text-accent" />} className="torrent">
       <div className="wbody">
         <div className="filecard">
           <span className="file-tile" style={{ ["--tint" as string]: "var(--type-archive)", width: 44, height: 44 }}>
@@ -167,98 +186,114 @@ export default function TorrentWindow({ source }: { source: string }) {
           {tree?.children.map((c) => row(c, 0))}
         </div>
 
-        <div className={`row-save${showCats ? "" : " nocat"}`}>
-          <div className="field">
-            <span className="field__label">{t("Save to")}</span>
-            <div className="withbtn">
-              <TextField
-                value={dir}
-                onChange={(v) => {
-                  dirTouched.current = true;
-                  setDir(v);
-                }}
-                icon="folder"
-                label={t("Save folder")}
-              />
-              <button
-                type="button"
-                className="btn"
-                onClick={async () => {
-                  const p = await pickFolder(dir);
-                  if (p) {
-                    dirTouched.current = true;
-                    setDir(p);
-                  }
-                }}
-              >
-                {t("Browse…")}
-              </button>
-              <RecentDirs
-                current={dir}
-                onPick={(d) => {
-                  dirTouched.current = true;
-                  setDir(d);
-                }}
-              />
+        {!itemId && (
+          <>
+            <div className={`row-save${showCats ? "" : " nocat"}`}>
+              <div className="field">
+                <span className="field__label">{t("Save to")}</span>
+                <div className="withbtn">
+                  <TextField
+                    value={dir}
+                    onChange={(v) => {
+                      dirTouched.current = true;
+                      setDir(v);
+                    }}
+                    icon="folder"
+                    label={t("Save folder")}
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={async () => {
+                      const p = await pickFolder(dir);
+                      if (p) {
+                        dirTouched.current = true;
+                        setDir(p);
+                      }
+                    }}
+                  >
+                    {t("Browse…")}
+                  </button>
+                  <RecentDirs
+                    current={dir}
+                    onPick={(d) => {
+                      dirTouched.current = true;
+                      setDir(d);
+                    }}
+                  />
+                </div>
+              </div>
+              {showCats && (
+                <div className="field">
+                  <span className="field__label">{t("Category")}</span>
+                  <Select
+                    label={t("Category")}
+                    value={category}
+                    onChange={(v) => {
+                      setCategory(v);
+                      if (!dirTouched.current) setDir(folderFor(v, dir));
+                    }}
+                    options={categories.map((c) => ({ value: c.id, label: displayName(c.name), icon: categoryIcon(c) }))}
+                  />
+                </div>
+              )}
             </div>
-          </div>
-          {showCats && (
-            <div className="field">
-              <span className="field__label">{t("Category")}</span>
-              <Select
-                label={t("Category")}
-                value={category}
-                onChange={(v) => {
-                  setCategory(v);
-                  if (!dirTouched.current) setDir(folderFor(v, dir));
-                }}
-                options={categories.map((c) => ({ value: c.id, label: displayName(c.name), icon: categoryIcon(c) }))}
-              />
-            </div>
-          )}
-        </div>
-        {rule && (
-          <span className="field__hint">
-            <Icon name="bolt" size={12} /> {t("Chosen by the rule “{rule}”", { rule: rule.name })}
-          </span>
+            {rule && (
+              <span className="field__hint">
+                <Icon name="bolt" size={12} /> {t("Chosen by the rule “{rule}”", { rule: rule.name })}
+              </span>
+            )}
+          </>
         )}
       </div>
 
-      <footer className="dialog__footer">
-        <div className="split">
-          <button type="button" className="btn" disabled={!ready} onClick={() => add({ type: "later" })}>
-            <Icon name="status-scheduled" size={15} /> {t("Download later")}
+      {itemId ? (
+        <footer className="dialog__footer">
+          <span className="spacer" />
+          <button type="button" className="btn btn--ghost" onClick={() => void win.close()}>
+            {t("Cancel")}
           </button>
-          <button
-            type="button"
-            className="btn"
-            aria-label={t("More start options")}
-            disabled={!ready}
-            onClick={(e) =>
-              openMenuAt(e.currentTarget, [
-                ...(ruleQueue ? [{ label: t("Start download"), icon: "download" as const, onSelect: () => void add({ type: "now" }) }] : []),
-                { label: t("Download later"), icon: "status-scheduled", onSelect: () => void add({ type: "later" }) },
-                { label: t("Add to queue"), icon: "queue", submenu: queues.map((q) => ({ label: displayName(q.name), icon: q.running ? "start-queue" : "queue", onSelect: () => void add({ type: "queue", queueId: q.id }) })) },
-              ])
-            }
-          >
-            <Icon name="chevron-down" size={13} strokeWidth={2.2} />
+          <button type="button" className="btn btn--primary" disabled={!ready} onClick={() => void save()}>
+            {t("Save")}
           </button>
-        </div>
-        <span className="spacer" />
-        <button type="button" className="btn btn--ghost" onClick={() => void win.close()}>
-          {t("Cancel")}
-        </button>
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={!ready || lowSpace}
-          onClick={() => add(ruleQueue ? { type: "queue", queueId: ruleQueue.id } : { type: "now" })}
-          data-tip={lowSpace ? t("Not enough free space") : undefined}
-        >
-          <Icon name={ruleQueue ? "queue" : "download"} size={15} /> {ruleQueue ? t("Add to {queue}", { queue: displayName(ruleQueue.name) }) : t("Start download")}
-        </button>
-      </footer>
+        </footer>
+      ) : (
+        <footer className="dialog__footer">
+            <div className="split">
+              <button type="button" className="btn" disabled={!ready} onClick={() => add({ type: "later" })}>
+                <Icon name="status-scheduled" size={15} /> {t("Download later")}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                aria-label={t("More start options")}
+                disabled={!ready}
+                onClick={(e) =>
+                  openMenuAt(e.currentTarget, [
+                    ...(ruleQueue ? [{ label: t("Start download"), icon: "download" as const, onSelect: () => void add({ type: "now" }) }] : []),
+                    { label: t("Download later"), icon: "status-scheduled", onSelect: () => void add({ type: "later" }) },
+                    { label: t("Add to queue"), icon: "queue", submenu: queues.map((q) => ({ label: displayName(q.name), icon: q.running ? "start-queue" : "queue", onSelect: () => void add({ type: "queue", queueId: q.id }) })) },
+                  ])
+                }
+              >
+                <Icon name="chevron-down" size={13} strokeWidth={2.2} />
+              </button>
+            </div>
+            <span className="spacer" />
+            <button type="button" className="btn btn--ghost" onClick={() => void win.close()}>
+              {t("Cancel")}
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={!ready || lowSpace}
+              onClick={() => add(ruleQueue ? { type: "queue", queueId: ruleQueue.id } : { type: "now" })}
+              data-tip={lowSpace ? t("Not enough free space") : undefined}
+            >
+              <Icon name={ruleQueue ? "queue" : "download"} size={15} /> {ruleQueue ? t("Add to {queue}", { queue: displayName(ruleQueue.name) }) : t("Start download")}
+            </button>
+          </footer>
+      )}
     </WindowFrame>
   );
 }

@@ -1398,5 +1398,6 @@
   "The file's address or the page it's on": "L’indirizzo del file o della pagina in cui si trova",
   "Empty = the end of the address": "Vuoto = la fine dell’indirizzo",
   "0 = not known": "0 = sconosciuta",
-  "No rule matches": "Nessuna regola corrisponde"
+  "No rule matches": "Nessuna regola corrisponde",
+  "Choose files": "Scegli file"
 }

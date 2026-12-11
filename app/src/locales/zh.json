@@ -1350,5 +1350,6 @@
   "The file's address or the page it's on": "文件的地址，或文件所在页面的地址",
   "Empty = the end of the address": "留空 = 地址的末尾",
   "0 = not known": "0 = 未知",
-  "No rule matches": "没有匹配的规则"
+  "No rule matches": "没有匹配的规则",
+  "Choose files": "选择文件"
 }

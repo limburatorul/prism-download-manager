@@ -1374,5 +1374,6 @@
   "The file's address or the page it's on": "نشانی فایل یا صفحه‌ای که در آن است",
   "Empty = the end of the address": "خالی = انتهای نشانی",
   "0 = not known": "0 = نامعلوم",
-  "No rule matches": "هیچ قانونی جور نمی‌شود"
+  "No rule matches": "هیچ قانونی جور نمی‌شود",
+  "Choose files": "انتخاب فایل‌ها"
 }

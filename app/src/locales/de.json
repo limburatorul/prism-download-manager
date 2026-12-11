@@ -1374,5 +1374,6 @@
   "The file's address or the page it's on": "Die Adresse der Datei oder der Seite, auf der sie steht",
   "Empty = the end of the address": "Leer = das Ende der Adresse",
   "0 = not known": "0 = unbekannt",
-  "No rule matches": "Keine Regel passt"
+  "No rule matches": "Keine Regel passt",
+  "Choose files": "Dateien auswählen"
 }
