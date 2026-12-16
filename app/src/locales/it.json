@@ -642,8 +642,6 @@
   "Accent colour": "Colore principale",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Il colore principale tinge la selezione, gli indicatori di focus, l’avanzamento e la luce ambientale della finestra. I colori di stato non cambiano mai.",
   "Materials & motion": "Materiali e animazioni",
-  "Liquid glass": "Vetro liquido",
-  "Frosted, translucent sidebar & toolbars": "Barra laterale e barre degli strumenti traslucide e smerigliate",
   "Window material": "Materiale della finestra",
   "Mica / vibrancy behind the window (restart window)": "Mica / vibrancy dietro la finestra (riapri la finestra)",
   "Vibrancy behind the window (restart window)": "Vibrancy dietro la finestra (riapri la finestra)",
@@ -1415,5 +1413,12 @@
   "yt-dlp updated": "yt-dlp aggiornato",
   "yt-dlp is managed outside Prism": "yt-dlp è gestito al di fuori di Prism",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "In prism-web, imposta l’URL del server e il token bearer nella pagina Opzioni dell’estensione; la messaggistica nativa non viene usata.",
-  "Could not copy the links": "Impossibile copiare i link"
+  "Could not copy the links": "Impossibile copiare i link",
+  "Resize sidebar": "Ridimensiona la barra laterale",
+  "Drag to resize sidebar. Double-click to reset.": "Trascina per ridimensionare la barra laterale. Fai doppio clic per ripristinarla.",
+  "Surface style": "Stile della superficie",
+  "Liquid Glass": "Vetro liquido",
+  "Background blur": "Sfocatura dello sfondo",
+  "Controls blur and translucency on glass surfaces.": "Regola sfocatura e traslucenza delle superfici in vetro.",
+  "Speed Details": "Dettagli sulla velocità"
 }

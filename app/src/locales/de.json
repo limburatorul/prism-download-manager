@@ -631,8 +631,6 @@
   "Accent colour": "Akzentfarbe",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Die Akzentfarbe färbt Auswahl, Fokusrahmen, Fortschritt und das Umgebungslicht des Fensters. Statusfarben ändern sich nie.",
   "Materials & motion": "Materialien & Animation",
-  "Liquid glass": "Liquid Glass",
-  "Frosted, translucent sidebar & toolbars": "Mattierte, durchscheinende Seitenleiste & Symbolleisten",
   "Window material": "Fenstermaterial",
   "Mica / vibrancy behind the window (restart window)": "Mica / Vibrancy hinter dem Fenster (Fenster neu öffnen)",
   "Vibrancy behind the window (restart window)": "Vibrancy hinter dem Fenster (Fenster neu öffnen)",
@@ -1391,5 +1389,12 @@
   "yt-dlp updated": "yt-dlp aktualisiert",
   "yt-dlp is managed outside Prism": "yt-dlp wird außerhalb von Prism verwaltet",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "In prism-web legen Sie die Server-URL und den Bearer-Token auf der Optionsseite der Erweiterung fest; native Messaging wird nicht verwendet.",
-  "Could not copy the links": "Links konnten nicht kopiert werden"
+  "Could not copy the links": "Links konnten nicht kopiert werden",
+  "Resize sidebar": "Breite der Seitenleiste ändern",
+  "Drag to resize sidebar. Double-click to reset.": "Ziehen Sie, um die Breite der Seitenleiste zu ändern. Doppelklicken Sie zum Zurücksetzen.",
+  "Surface style": "Oberflächenstil",
+  "Liquid Glass": "Liquid Glass",
+  "Background blur": "Hintergrundunschärfe",
+  "Controls blur and translucency on glass surfaces.": "Steuert Weichzeichnung und Transparenz von Glasflächen.",
+  "Speed Details": "Geschwindigkeitsdetails"
 }

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { MenuHost } from "./components/MenuHost";
 import { ToastHost } from "./components/ToastHost";
 import { TooltipHost } from "./components/TooltipHost";
+import { useGlassPointer } from "./components/GlassLens";
 import { setLanguage, t } from "./lib/i18n";
 import { applyPreviewParams } from "./lib/previewParams";
 import { type Route, parseRoute, routeKey } from "./lib/route";
@@ -49,9 +50,8 @@ function View({ route }: { route: Route }) {
     case "complete":
       return <CompleteWindow id={route.id} />;
     case "details":
-      return <DetailsWindow id={route.id} />;
     case "progress":
-      return <DetailsWindow id={route.id} simple />;
+      return <DetailsWindow id={route.id} />;
     case "mini":
       return <MiniWindow />;
     case "dropzone":
@@ -93,6 +93,7 @@ export function App() {
   const lang = setLanguage(useApp((s) => s.settings?.general.language));
   useZoomKeys();
   useCoreNotifications();
+  useGlassPointer();
 
   useEffect(() => {
     const on = () => setRoute(parseRoute(location.hash));

@@ -642,8 +642,6 @@
   "Accent colour": "Cor de destaque",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "A cor de destaque tinge a seleção, os anéis de foco, o progresso e a luz ambiente da janela. As cores de status nunca mudam.",
   "Materials & motion": "Materiais e movimento",
-  "Liquid glass": "Vidro líquido",
-  "Frosted, translucent sidebar & toolbars": "Barra lateral e barras de ferramentas foscas e translúcidas",
   "Window material": "Material da janela",
   "Mica / vibrancy behind the window (restart window)": "Mica / vibrancy atrás da janela (reabra a janela)",
   "Vibrancy behind the window (restart window)": "Vibrancy atrás da janela (reabra a janela)",
@@ -1415,5 +1413,12 @@
   "yt-dlp updated": "yt-dlp atualizado",
   "yt-dlp is managed outside Prism": "O yt-dlp é gerido fora do Prism",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "No prism-web, defina o URL do servidor e o token nas opções da extensão; não é usado native messaging.",
-  "Could not copy the links": "Não foi possível copiar as ligações"
+  "Could not copy the links": "Não foi possível copiar as ligações",
+  "Resize sidebar": "Redimensionar barra lateral",
+  "Drag to resize sidebar. Double-click to reset.": "Arraste para redimensionar a barra lateral. Clique duas vezes para restaurar.",
+  "Surface style": "Estilo da superfície",
+  "Liquid Glass": "Vidro líquido",
+  "Background blur": "Desfoque do fundo",
+  "Controls blur and translucency on glass surfaces.": "Controla o desfoque e a translucidez das superfícies de vidro.",
+  "Speed Details": "Detalhes da velocidade"
 }

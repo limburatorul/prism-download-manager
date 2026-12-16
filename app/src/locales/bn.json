@@ -629,8 +629,6 @@
   "Accent colour": "প্রধান রং",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "নির্বাচিত অংশ, ফোকাসের সীমানা, অগ্রগতি ও উইন্ডোর চারপাশের আলোয় এই রং দেখা যায়। অবস্থা নির্দেশক রং বদলায় না।",
   "Materials & motion": "আবরণ ও অ্যানিমেশন",
-  "Liquid glass": "লিকুইড গ্লাস",
-  "Frosted, translucent sidebar & toolbars": "ঘষা কাচের মতো আধা স্বচ্ছ সাইডবার ও টুলবার",
   "Window material": "উইন্ডোর আবরণ",
   "Mica / vibrancy behind the window (restart window)": "উইন্ডোর পেছনে মাইকা / ভাইব্র্যান্সি (উইন্ডো আবার খুলুন)",
   "Vibrancy behind the window (restart window)": "উইন্ডোর পেছনে ভাইব্র্যান্সি (উইন্ডো আবার খুলুন)",
@@ -1391,5 +1389,12 @@
   "yt-dlp updated": "yt-dlp আপডেট হয়েছে",
   "yt-dlp is managed outside Prism": "yt-dlp Prism-এর বাইরে পরিচালিত হয়",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "prism-web-এ এক্সটেনশনের অপশন পেজে সার্ভারের URL ও bearer টোকেন সেট করুন; native messaging ব্যবহার হয় না।",
-  "Could not copy the links": "লিংকগুলো কপি করা যায়নি"
+  "Could not copy the links": "লিংকগুলো কপি করা যায়নি",
+  "Resize sidebar": "সাইডবারের আকার বদলান",
+  "Drag to resize sidebar. Double-click to reset.": "সাইডবারের আকার বদলাতে টানুন। আগের মতো করতে ডাবল-ক্লিক করুন।",
+  "Surface style": "পৃষ্ঠের ধরন",
+  "Liquid Glass": "Liquid Glass",
+  "Background blur": "পটভূমি ঝাপসা",
+  "Controls blur and translucency on glass surfaces.": "কাচের মতো অংশে ঝাপসা ভাব ও স্বচ্ছতা নিয়ন্ত্রণ করে।",
+  "Speed Details": "গতির বিস্তারিত"
 }

@@ -655,8 +655,6 @@
   "Accent colour": "Акцентный цвет",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Акцент окрашивает выделение, рамки фокуса, прогресс и мягкое свечение окна. Цвета статусов никогда не меняются.",
   "Materials & motion": "Материалы и анимация",
-  "Liquid glass": "Жидкое стекло",
-  "Frosted, translucent sidebar & toolbars": "Матовые полупрозрачные боковая панель и панели инструментов",
   "Window material": "Материал окна",
   "Mica / vibrancy behind the window (restart window)": "Mica / вибрация за окном (перезапустите окно)",
   "Vibrancy behind the window (restart window)": "Вибрация за окном (перезапустите окно)",
@@ -1439,5 +1437,12 @@
   "yt-dlp updated": "yt-dlp обновлён",
   "yt-dlp is managed outside Prism": "yt-dlp управляется вне Prism",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "В prism-web укажите адрес сервера и токен на странице параметров расширения; native messaging не используется.",
-  "Could not copy the links": "Не удалось скопировать ссылки"
+  "Could not copy the links": "Не удалось скопировать ссылки",
+  "Resize sidebar": "Изменить ширину боковой панели",
+  "Drag to resize sidebar. Double-click to reset.": "Перетащите, чтобы изменить ширину боковой панели. Дважды щёлкните, чтобы сбросить.",
+  "Surface style": "Стиль поверхности",
+  "Liquid Glass": "Жидкое стекло",
+  "Background blur": "Размытие фона",
+  "Controls blur and translucency on glass surfaces.": "Настраивает размытие и прозрачность стеклянных поверхностей.",
+  "Speed Details": "Подробности о скорости"
 }

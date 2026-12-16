@@ -642,8 +642,6 @@
   "Accent colour": "Couleur d’accentuation",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "La couleur d’accentuation teinte la sélection, les contours de focus, la progression et la lumière ambiante de la fenêtre. Les couleurs d’état ne changent jamais.",
   "Materials & motion": "Matières et animations",
-  "Liquid glass": "Verre liquide",
-  "Frosted, translucent sidebar & toolbars": "Barre latérale et barres d’outils en verre dépoli translucide",
   "Window material": "Matière de la fenêtre",
   "Mica / vibrancy behind the window (restart window)": "Mica / vibrancy derrière la fenêtre (rouvrir la fenêtre)",
   "Vibrancy behind the window (restart window)": "Vibrancy derrière la fenêtre (rouvrir la fenêtre)",
@@ -1415,5 +1413,12 @@
   "yt-dlp updated": "yt-dlp mis à jour",
   "yt-dlp is managed outside Prism": "yt-dlp est géré hors de Prism",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "Dans prism-web, définissez l’URL du serveur et le jeton Bearer dans la page Options de l’extension ; la messagerie native n’est pas utilisée.",
-  "Could not copy the links": "Impossible de copier les liens"
+  "Could not copy the links": "Impossible de copier les liens",
+  "Resize sidebar": "Redimensionner la barre latérale",
+  "Drag to resize sidebar. Double-click to reset.": "Faites glisser pour redimensionner la barre latérale. Double-cliquez pour rétablir la largeur par défaut.",
+  "Surface style": "Style de surface",
+  "Liquid Glass": "Verre liquide",
+  "Background blur": "Flou d’arrière-plan",
+  "Controls blur and translucency on glass surfaces.": "Règle le flou et la translucidité des surfaces vitrées.",
+  "Speed Details": "Détails de la vitesse"
 }

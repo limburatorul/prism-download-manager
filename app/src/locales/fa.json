@@ -636,8 +636,6 @@
   "Accent colour": "رنگ تاکیدی",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "رنگ تاکیدی، انتخاب‌ها، حلقه‌های فوکوس، پیشرفت و نور محیطی پنجره را رنگ‌آمیزی می‌کند. رنگ وضعیت‌ها هرگز تغییر نمی‌کند.",
   "Materials & motion": "جلوه‌ها و حرکت",
-  "Liquid glass": "شیشه مایع",
-  "Frosted, translucent sidebar & toolbars": "نوار کناری و نوار ابزارهای نیمه‌شفاف و مات",
   "Window material": "جنس پنجره",
   "Mica / vibrancy behind the window (restart window)": "جلوه Mica / vibrancy پشت پنجره (نیاز به باز کردن مجدد پنجره)",
   "Vibrancy behind the window (restart window)": "جلوه vibrancy پشت پنجره (نیاز به باز کردن مجدد پنجره)",
@@ -1391,5 +1389,12 @@
   "yt-dlp updated": "yt-dlp به‌روز شد",
   "yt-dlp is managed outside Prism": "yt-dlp بیرون از Prism مدیریت می‌شود",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "در prism-web، نشانی سرور و توکن را در صفحهٔ گزینه‌های افزونه تنظیم کنید؛ native messaging به کار نمی‌رود.",
-  "Could not copy the links": "پیوندها کپی نشدند"
+  "Could not copy the links": "پیوندها کپی نشدند",
+  "Resize sidebar": "تغییر عرض نوار کناری",
+  "Drag to resize sidebar. Double-click to reset.": "برای تغییر عرض نوار کناری بکشید. برای بازنشانی دوبار کلیک کنید.",
+  "Surface style": "سبک سطوح",
+  "Liquid Glass": "شیشه مایع",
+  "Background blur": "تاری پس‌زمینه",
+  "Controls blur and translucency on glass surfaces.": "تاری و نیمه‌شفاف بودن سطوح شیشه‌ای را تنظیم می‌کند.",
+  "Speed Details": "جزئیات سرعت"
 }

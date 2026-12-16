@@ -616,8 +616,6 @@
   "Accent colour": "アクセントカラー",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "選択範囲、フォーカス枠、進捗、ウィンドウの光に色を付けます。状態を示す色は共通です。",
   "Materials & motion": "素材とアニメーション",
-  "Liquid glass": "リキッドガラス",
-  "Frosted, translucent sidebar & toolbars": "すりガラス風の半透明なサイドバーとツールバー",
   "Window material": "ウィンドウの素材",
   "Mica / vibrancy behind the window (restart window)": "ウィンドウの背景に Mica / Vibrancy を使う（ウィンドウの開き直しが必要）",
   "Vibrancy behind the window (restart window)": "ウィンドウの背景に Vibrancy を使う（ウィンドウの開き直しが必要）",
@@ -1367,5 +1365,12 @@
   "yt-dlp updated": "yt-dlp を更新しました",
   "yt-dlp is managed outside Prism": "yt-dlp は Prism の外で管理されています",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "prism-web では、拡張機能のオプション ページでサーバー URL とベアラー トークンを設定します。ネイティブ メッセージングは使用しません。",
-  "Could not copy the links": "リンクをコピーできませんでした"
+  "Could not copy the links": "リンクをコピーできませんでした",
+  "Resize sidebar": "サイドバーの幅を変更",
+  "Drag to resize sidebar. Double-click to reset.": "ドラッグしてサイドバーの幅を変更します。ダブルクリックすると元に戻ります。",
+  "Surface style": "表面スタイル",
+  "Liquid Glass": "Liquid Glass",
+  "Background blur": "背景のぼかし",
+  "Controls blur and translucency on glass surfaces.": "ガラス面のぼかしと半透明度を調整します。",
+  "Speed Details": "速度の詳細"
 }

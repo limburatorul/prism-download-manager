@@ -137,8 +137,8 @@ export function SettingsSheet({ section }: { section?: string }) {
   return (
     <div className="settings">
       <aside className="snav">
-        <label className="input">
-          <Icon name="search" size={15} />
+        <label className="input snav__search">
+          <Icon name="search" size={18} />
           <input
             placeholder={t("Search settings")}
             aria-label={t("Search settings")}
@@ -155,7 +155,7 @@ export function SettingsSheet({ section }: { section?: string }) {
           />
           {q && (
             <button type="button" className="search__clear" aria-label={t("Clear search")} onClick={() => setQ("")}>
-              <Icon name="close" size={13} />
+              <Icon name="close" size={16} />
             </button>
           )}
         </label>
@@ -874,6 +874,10 @@ function Appearance({ s }: { s: Settings }) {
     ["dark", t("Dark"), "pv-dark"],
     ["system", t("Match system"), "pv-sys"],
   ] as const;
+  const surfaceStyles = [
+    ["classic", t("Classic"), "surface-preview--classic"],
+    ["liquid-glass", t("Liquid Glass"), "surface-preview--liquid"],
+  ] as const;
   return (
     <>
       <p className="lead">{t("Changes apply instantly. Prism follows your system theme unless you pick one.")}</p>
@@ -881,7 +885,7 @@ function Appearance({ s }: { s: Settings }) {
         <div className="themes">
           {themes.map(([v, label, cls]) => (
             <button key={v} type="button" className={`tcard${s.appearance.theme === v ? " on" : ""}`} aria-pressed={s.appearance.theme === v} onClick={() => save({ appearance: { theme: v } })}>
-              <span className={`tprev ${cls}`}>
+              <span className={`tprev ${cls}`} aria-hidden="true">
                 <span className="sb">
                   <i />
                   <i />
@@ -893,6 +897,19 @@ function Appearance({ s }: { s: Settings }) {
                   <i />
                   <i />
                 </span>
+              </span>
+              {label}
+            </button>
+          ))}
+        </div>
+      </Group>
+      <Group title={t("Surface style")}>
+        <div className="themes themes--surface-style">
+          {surfaceStyles.map(([v, label, cls]) => (
+            <button key={v} type="button" className={`tcard${s.appearance.glassStyle === v ? " on" : ""}`} aria-pressed={s.appearance.glassStyle === v} onClick={() => save({ appearance: { glassStyle: v } })}>
+              <span className={`tprev surface-preview ${cls}`} aria-hidden="true">
+                <i className="surface-preview__left" />
+                <i className="surface-preview__right" />
               </span>
               {label}
             </button>
@@ -941,7 +958,7 @@ function Appearance({ s }: { s: Settings }) {
       <VideoButtonLook s={s} />
       <div className="twocol">
         <Group title={t("Materials & motion")}>
-          <Toggle title={t("Liquid glass")} hint={t("Frosted, translucent sidebar & toolbars")} value={!s.appearance.reduceTransparency} onChange={(v) => save({ appearance: { reduceTransparency: !v } })} />
+          <Toggle title={t("Background blur")} hint={t("Controls blur and translucency on glass surfaces.")} value={!s.appearance.reduceTransparency} onChange={(v) => save({ appearance: { reduceTransparency: !v } })} />
           {!webMode && <Toggle title={t("Window material")} hint={IS_MAC ? t("Vibrancy behind the window (restart window)") : t("Mica / vibrancy behind the window (restart window)")} value={s.appearance.windowMaterial} onChange={(v) => save({ appearance: { windowMaterial: v } })} />}
           {!webMode && <Toggle title={t("System title bar")} hint={t("The system's own title bar and window frame instead of Prism's")} value={!!s.appearance.systemTitleBar} onChange={(v) => save({ appearance: { systemTitleBar: v } })} />}
           <Row title={t("Motion")}>

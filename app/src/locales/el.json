@@ -631,8 +631,6 @@
   "Accent colour": "Χρώμα έμφασης",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Το χρώμα έμφασης εφαρμόζεται στην επιλογή, στα περιγράμματα εστίασης, στην πρόοδο και στον φωτισμό του παραθύρου. Τα χρώματα κατάστασης διατηρούνται.",
   "Materials & motion": "Υλικά και κίνηση",
-  "Liquid glass": "Υγρό γυαλί",
-  "Frosted, translucent sidebar & toolbars": "Ημιδιαφανής πλαϊνή στήλη και γραμμές εργαλείων με εφέ παγωμένου γυαλιού",
   "Window material": "Υλικό παραθύρου",
   "Mica / vibrancy behind the window (restart window)": "Εφέ Mica / διαφάνειας πίσω από το παράθυρο (απαιτείται εκ νέου άνοιγμα)",
   "Vibrancy behind the window (restart window)": "Εφέ διαφάνειας πίσω από το παράθυρο (απαιτείται εκ νέου άνοιγμα)",
@@ -1391,5 +1389,12 @@
   "yt-dlp updated": "Το yt-dlp ενημερώθηκε",
   "yt-dlp is managed outside Prism": "Το yt-dlp διαχειρίζεται εκτός Prism",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "Στο prism-web, ορίστε τη διεύθυνση του διακομιστή και το token στη σελίδα Επιλογών της επέκτασης· δεν χρησιμοποιείται native messaging.",
-  "Could not copy the links": "Δεν ήταν δυνατή η αντιγραφή των συνδέσμων"
+  "Could not copy the links": "Δεν ήταν δυνατή η αντιγραφή των συνδέσμων",
+  "Resize sidebar": "Αλλαγή πλάτους πλαϊνής στήλης",
+  "Drag to resize sidebar. Double-click to reset.": "Σύρετε για να αλλάξετε το πλάτος της πλαϊνής στήλης. Διπλό κλικ για επαναφορά.",
+  "Surface style": "Στυλ επιφάνειας",
+  "Liquid Glass": "Liquid Glass",
+  "Background blur": "Θόλωση φόντου",
+  "Controls blur and translucency on glass surfaces.": "Ελέγχει τη θόλωση και τη διαφάνεια των γυάλινων επιφανειών.",
+  "Speed Details": "Λεπτομέρειες ταχύτητας"
 }

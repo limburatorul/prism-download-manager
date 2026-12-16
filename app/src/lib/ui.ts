@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import type { ColumnKey } from "./columns";
 import { t } from "./i18n";
+import { constrainSidebarWidth, DEFAULT_SIDEBAR_WIDTH } from "./sidebarWidth";
 import type { Category } from "./types";
 
 export type Sheet =
@@ -56,6 +57,7 @@ export interface Toast {
 const LS = "prism.ui";
 
 interface Persisted {
+  sidebarWidth: number;
   bottomOpen: boolean;
   bottomTab: "connections" | "speed" | "info";
   bottomHeight: number;
@@ -65,9 +67,10 @@ interface Persisted {
 }
 
 function load(): Persisted {
-  const fallback: Persisted = { bottomOpen: true, bottomTab: "connections", bottomHeight: 248, sidebarCollapsed: false, widths: {} };
+  const fallback: Persisted = { sidebarWidth: DEFAULT_SIDEBAR_WIDTH, bottomOpen: true, bottomTab: "connections", bottomHeight: 248, sidebarCollapsed: false, widths: {} };
   try {
-    return { ...fallback, ...JSON.parse(localStorage.getItem(LS) ?? "{}") };
+    const loaded: Persisted = { ...fallback, ...JSON.parse(localStorage.getItem(LS) ?? "{}") };
+    return { ...loaded, sidebarWidth: constrainSidebarWidth(loaded.sidebarWidth) };
   } catch {
     return fallback;
   }
@@ -104,11 +107,12 @@ interface UiState extends Persisted {
   setBottom: (p: Partial<Pick<Persisted, "bottomOpen" | "bottomTab" | "bottomHeight">>) => void;
   setSidebarCollapsed: (v: boolean) => void;
   setWidths: (widths: Partial<Record<ColumnKey, number>>) => void;
+  setSidebarWidth: (width: number) => void;
   setDragOver: (v: boolean) => void;
   dismissToast: (id: number) => void;
 }
 
-const persisted = (s: UiState): Persisted => ({ bottomOpen: s.bottomOpen, bottomTab: s.bottomTab, bottomHeight: s.bottomHeight, sidebarCollapsed: s.sidebarCollapsed, widths: s.widths });
+const persisted = (s: UiState): Persisted => ({ sidebarWidth: s.sidebarWidth, bottomOpen: s.bottomOpen, bottomTab: s.bottomTab, bottomHeight: s.bottomHeight, sidebarCollapsed: s.sidebarCollapsed, widths: s.widths });
 let nextMenuId = 0;
 
 export const useUi = create<UiState>((set, get) => ({
@@ -139,6 +143,10 @@ export const useUi = create<UiState>((set, get) => ({
   },
   setWidths: (widths) => {
     set({ widths: { ...get().widths, ...widths } });
+    save(persisted(get()));
+  },
+  setSidebarWidth: (width) => {
+    set({ sidebarWidth: constrainSidebarWidth(width) });
     save(persisted(get()));
   },
   setDragOver: (dragOver) => set({ dragOver }),

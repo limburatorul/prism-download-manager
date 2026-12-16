@@ -622,8 +622,6 @@
   "Accent colour": "Warna aksen",
   "Accent tints selection, focus rings, progress and the window’s ambient light. Status colours never change.": "Warna aksen dipakai untuk pilihan, cincin fokus, progres, dan cahaya latar jendela. Warna status tidak pernah berubah.",
   "Materials & motion": "Material & gerakan",
-  "Liquid glass": "Kaca cair",
-  "Frosted, translucent sidebar & toolbars": "Bilah samping & bilah alat buram tembus pandang",
   "Window material": "Material jendela",
   "Mica / vibrancy behind the window (restart window)": "Mica / vibrancy di belakang jendela (buka ulang jendela)",
   "Vibrancy behind the window (restart window)": "Vibrancy di belakang jendela (buka ulang jendela)",
@@ -1367,5 +1365,12 @@
   "yt-dlp updated": "yt-dlp diperbarui",
   "yt-dlp is managed outside Prism": "yt-dlp dikelola di luar Prism",
   "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "Di prism-web, atur URL server dan token bearer di halaman Opsi ekstensi; pesan native tidak digunakan.",
-  "Could not copy the links": "Tautan tidak dapat disalin"
+  "Could not copy the links": "Tautan tidak dapat disalin",
+  "Resize sidebar": "Ubah ukuran bilah samping",
+  "Drag to resize sidebar. Double-click to reset.": "Seret untuk mengubah ukuran bilah samping. Klik dua kali untuk mengatur ulang.",
+  "Surface style": "Gaya permukaan",
+  "Liquid Glass": "Kaca cair",
+  "Background blur": "Buram latar belakang",
+  "Controls blur and translucency on glass surfaces.": "Mengatur keburaman dan transparansi permukaan kaca.",
+  "Speed Details": "Detail kecepatan"
 }
