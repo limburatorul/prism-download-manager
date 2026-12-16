@@ -14,6 +14,7 @@ import { type AppState, counts, useApp, type View } from "../lib/store";
 import { openTools, selectedMediaPaths } from "../lib/tools";
 import { type MenuEntry, attempt, useUi } from "../lib/ui";
 import { openFolderLabel } from "../lib/platform";
+import { hasNativeControls } from "../lib/win";
 
 const same = (a: View, b: View) => a.kind === b.kind && ("id" in a ? a.id : "") === ("id" in b ? b.id : "");
 
@@ -136,7 +137,7 @@ export function Sidebar() {
 
   return (
     <aside id="library-sidebar" className="sidebar glass" aria-label={t("Library")} data-collapsed={rail || undefined}>
-      <div className="brand" data-tauri-drag-region>
+      <div className={`brand${hasNativeControls("main") ? " brand--native" : ""}`} data-tauri-drag-region>
         <BrandTile size={28} />
         <span className="brand__name" data-tauri-drag-region>
           Prism
