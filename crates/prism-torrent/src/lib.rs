@@ -194,14 +194,36 @@ impl TorrentEngine {
     /// a torrent is added without an explicit folder. Saved torrents for which `keep` says no
     /// (finished or forgotten downloads) are dropped before the session loads them: loading one
     /// opens its files and creates the ones that were deleted, full size (#82).
+    ///
+    /// `proxy` (`socks5://[user:password@]host:port`) carries the connections to peers and the
+    /// HTTP trackers' requests (#363). A session that won't start with it starts without.
     pub async fn start(
         state_dir: &Path,
         default_output: PathBuf,
         keep: &(dyn Fn(&str) -> bool + Send + Sync),
+        proxy: Option<String>,
     ) -> Result<Self> {
         std::fs::create_dir_all(state_dir).context("create torrent state dir")?;
         prepare_saved(state_dir, keep);
+        if let Some(url) = proxy {
+            match Self::start_with(state_dir, default_output.clone(), Some(url)).await {
+                Ok(engine) => return Ok(engine),
+                Err(e) => tracing::warn!("torrent session didn't start with the proxy: {e:#}"),
+            }
+        }
+        Self::start_with(state_dir, default_output, None).await
+    }
+
+    async fn start_with(
+        state_dir: &Path,
+        default_output: PathBuf,
+        proxy: Option<String>,
+    ) -> Result<Self> {
         let opts = |listen| SessionOptions {
+            connect: proxy.clone().map(|url| ConnectionOptions {
+                proxy_url: Some(url),
+                ..Default::default()
+            }),
             listen,
             fastresume: true,
             persistence: Some(SessionPersistenceConfig::Json {
@@ -291,7 +313,9 @@ impl TorrentEngine {
         mut opts: SessionOptions,
         allow_loopback_web_seeds: bool,
     ) -> Result<Self> {
+        let proxy_url = opts.connect.take().and_then(|c| c.proxy_url);
         opts.connect = Some(ConnectionOptions {
+            proxy_url,
             peer_opts: Some(PeerConnectionOptions {
                 read_write_timeout: Some(PEER_SILENCE),
                 ..Default::default()
@@ -367,8 +391,8 @@ impl TorrentEngine {
     }
 
     /// The torrent's file layout: from `inspect`'s cache for URL sources, else resolved now
-    /// (instant for `.torrent` bytes).
-    async fn layout(&self, source: &TorrentSource) -> Result<TorrentMeta> {
+    /// (instant for `.torrent` bytes). A magnet asked about twice is fetched from peers once.
+    pub async fn layout(&self, source: &TorrentSource) -> Result<TorrentMeta> {
         if let TorrentSource::Url(url) = source {
             let seen = self.inspected.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(meta) = seen.get(url) {

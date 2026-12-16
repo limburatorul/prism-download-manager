@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Checkbox, Segmented, Select, TextArea, TextField } from "../components/Controls";
 import { RecentDirs } from "../components/RecentDirs";
 import { LogoMark } from "../components/LogoMark";
-import { openMenuAt } from "../components/MenuHost";
+import { SecondaryDownloadButton } from "../components/SecondaryDownloadButton";
 import { FileTile } from "../components/Visuals";
 import { WindowFrame } from "../components/WindowFrame";
 import { ZipContents } from "../components/ZipContents";
@@ -472,26 +472,7 @@ export default function CaptureWindow({ id }: { id: string }) {
       </div>
 
       <footer className="dialog__footer">
-        <div className="split">
-          <button type="button" className="btn" disabled={!cap || busy} onClick={() => confirm({ type: "later" })}>
-            <Icon name="status-scheduled" size={15} /> {t("Download later")}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-label={t("More start options")}
-            disabled={!cap || busy}
-            onClick={(e) =>
-              openMenuAt(e.currentTarget, [
-                ...(ruleQueue ? [{ label: t("Start download"), icon: "download" as const, onSelect: () => void confirm({ type: "now" }) }] : []),
-                { label: t("Download later"), icon: "status-scheduled", onSelect: () => void confirm({ type: "later" }) },
-                { label: t("Add to queue"), icon: "queue", submenu: queues.map((q) => ({ label: displayName(q.name), icon: q.running ? "start-queue" : "queue", onSelect: () => void confirm({ type: "queue", queueId: q.id }) })) },
-              ])
-            }
-          >
-            <Icon name="chevron-down" size={13} strokeWidth={2.2} />
-          </button>
-        </div>
+        <SecondaryDownloadButton disabled={!cap || busy} onStart={confirm} startNow={!!ruleQueue} />
         <span className="spacer" />
         <button type="button" className="btn btn--ghost" onClick={cancel}>
           {t("Cancel")}

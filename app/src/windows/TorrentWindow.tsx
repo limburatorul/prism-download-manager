@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Checkbox, Select, TextField } from "../components/Controls";
 import { RecentDirs } from "../components/RecentDirs";
-import { openMenuAt } from "../components/MenuHost";
+import { SecondaryDownloadButton } from "../components/SecondaryDownloadButton";
 import { WindowFrame } from "../components/WindowFrame";
 import { Icon } from "../design/icons";
 import { api, type TorrentMeta, type TorrentSource } from "../lib/api";
@@ -21,8 +21,8 @@ import { pickFolder, win } from "../lib/win";
  */
 export default function TorrentWindow({ source, itemId }: { source?: string; itemId?: string }) {
   const categories = useApp((s) => s.categories);
-  const showCats = useCategoriesShown();
   const queues = useApp((s) => s.queues);
+  const showCats = useCategoriesShown();
   const [src, setSrc] = useState<TorrentSource | null>(null);
   const [meta, setMeta] = useState<TorrentMeta | null>(null);
   const [error, setError] = useState("");
@@ -259,40 +259,21 @@ export default function TorrentWindow({ source, itemId }: { source?: string; ite
         </footer>
       ) : (
         <footer className="dialog__footer">
-            <div className="split">
-              <button type="button" className="btn" disabled={!ready} onClick={() => add({ type: "later" })}>
-                <Icon name="status-scheduled" size={15} /> {t("Download later")}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                aria-label={t("More start options")}
-                disabled={!ready}
-                onClick={(e) =>
-                  openMenuAt(e.currentTarget, [
-                    ...(ruleQueue ? [{ label: t("Start download"), icon: "download" as const, onSelect: () => void add({ type: "now" }) }] : []),
-                    { label: t("Download later"), icon: "status-scheduled", onSelect: () => void add({ type: "later" }) },
-                    { label: t("Add to queue"), icon: "queue", submenu: queues.map((q) => ({ label: displayName(q.name), icon: q.running ? "start-queue" : "queue", onSelect: () => void add({ type: "queue", queueId: q.id }) })) },
-                  ])
-                }
-              >
-                <Icon name="chevron-down" size={13} strokeWidth={2.2} />
-              </button>
-            </div>
-            <span className="spacer" />
-            <button type="button" className="btn btn--ghost" onClick={() => void win.close()}>
-              {t("Cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={!ready || lowSpace}
-              onClick={() => add(ruleQueue ? { type: "queue", queueId: ruleQueue.id } : { type: "now" })}
-              data-tip={lowSpace ? t("Not enough free space") : undefined}
-            >
-              <Icon name={ruleQueue ? "queue" : "download"} size={15} /> {ruleQueue ? t("Add to {queue}", { queue: displayName(ruleQueue.name) }) : t("Start download")}
-            </button>
-          </footer>
+          <SecondaryDownloadButton disabled={!ready} onStart={add} startNow={!!ruleQueue} />
+          <span className="spacer" />
+          <button type="button" className="btn btn--ghost" onClick={() => void win.close()}>
+            {t("Cancel")}
+          </button>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!ready || lowSpace}
+            onClick={() => add(ruleQueue ? { type: "queue", queueId: ruleQueue.id } : { type: "now" })}
+            data-tip={lowSpace ? t("Not enough free space") : undefined}
+          >
+            <Icon name={ruleQueue ? "queue" : "download"} size={15} /> {ruleQueue ? t("Add to {queue}", { queue: displayName(ruleQueue.name) }) : t("Start download")}
+          </button>
+        </footer>
       )}
     </WindowFrame>
   );

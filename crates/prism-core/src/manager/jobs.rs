@@ -306,6 +306,20 @@ pub(crate) fn proxy_for(s: &Settings, url: &Url) -> ProxyConfig {
     }
 }
 
+/// The proxy for the torrent session's connections to peers (#363): a SOCKS5 proxy when
+/// Settings › Proxy says so, as the `socks5://` URL librqbit takes.
+pub(crate) fn torrent_proxy_url(s: &Settings) -> Option<String> {
+    if !s.proxy.torrents || !matches!(proxy_config(s), ProxyConfig::Socks5 { .. }) {
+        return None;
+    }
+    let mut url = Url::parse(&proxy_url(s)?).ok()?;
+    if url.scheme() == "socks5h" {
+        url.set_scheme("socks5").ok()?;
+    }
+    (url.scheme() == "socks5" && url.host_str().is_some() && url.port().is_some())
+        .then(|| url.to_string())
+}
+
 /// The proxy as one URL, for yt-dlp and the tool downloads: its user name and password go
 /// inside, percent-encoded (#262: SOCKS5 with a password failed for videos without them).
 fn proxy_url(s: &Settings) -> Option<String> {
@@ -497,6 +511,13 @@ pub(crate) fn torrent_source(item: &DownloadItem) -> Result<prism_torrent::Torre
         ),
         None => anyhow::bail!("missing torrent source"),
     }
+}
+
+/// The files a torrent item downloads (indexes), when not all of them.
+fn only_files(spec: &serde_json::Value) -> Option<Vec<usize>> {
+    spec.get("onlyFiles")
+        .cloned()
+        .and_then(|v| serde_json::from_value(v).ok())
 }
 
 pub(crate) fn torrent_hash(item: &DownloadItem) -> Option<String> {
@@ -716,6 +737,7 @@ fn build_request(item: &DownloadItem, settings: &Settings) -> Result<DownloadReq
     req.http = http_preference(settings);
     req.max_retries = Some(settings.downloads.max_retries);
     req.use_server_timestamp = settings.downloads.use_server_timestamp;
+    req.mark_of_the_web = settings.downloads.mark_of_the_web;
     if let Some(c) = item.checksum.as_deref().and_then(parse_checksum) {
         req.checksum = Some(c);
     }
@@ -1783,6 +1805,9 @@ impl TorrentJob {
         let engine = core.torrent_engine().await?;
         let spec = item.request.clone().unwrap_or_default();
         let existing = self.hash.lock().clone();
+        // The files the torrent downloads, as far as this job knows (`None`: not known, as
+        // after a resume). A choice saved since (#314) is applied once the torrent runs.
+        let mut applied: Option<Option<Vec<usize>>> = None;
         let hash = match existing.filter(|h| engine.is_managed(h)) {
             Some(h) => {
                 engine.resume(&h).await?;
@@ -1790,10 +1815,8 @@ impl TorrentJob {
             }
             None => {
                 let source = torrent_source(item)?;
-                let only: Option<Vec<usize>> = spec
-                    .get("onlyFiles")
-                    .cloned()
-                    .and_then(|v| serde_json::from_value(v).ok());
+                let only = only_files(&spec);
+                applied = Some(only.clone());
                 tokio::fs::create_dir_all(&item.save_dir).await?;
                 let h = tokio::select! {
                     r = engine.add(&source, &item.save_dir, only, false) => r?,
@@ -1810,8 +1833,36 @@ impl TorrentJob {
         *self.hash.lock() = Some(hash.clone());
         let started = Instant::now();
         let mut stall = prism_torrent::StallWatch::new(started);
+        let mut files_checked = started;
         loop {
             if let Some(p) = engine.progress(&hash) {
+                if matches!(
+                    p.state,
+                    prism_torrent::TorrentState::Downloading | prism_torrent::TorrentState::Seeding
+                ) && files_checked.elapsed() >= Duration::from_secs(2)
+                {
+                    files_checked = Instant::now();
+                    let wanted = core
+                        .item(&item.id)
+                        .and_then(|i| i.request.as_ref().and_then(only_files));
+                    if applied.as_ref() != Some(&wanted) {
+                        let files = match &wanted {
+                            Some(f) => f.clone(),
+                            None => engine
+                                .meta(&hash)
+                                .map(|m| m.files.iter().map(|f| f.index).collect())
+                                .unwrap_or_default(),
+                        };
+                        if files.is_empty() {
+                            applied = Some(wanted);
+                        } else {
+                            match engine.set_only_files(&hash, &files).await {
+                                Ok(()) => applied = Some(wanted),
+                                Err(e) => tracing::debug!(id = %item.id, "torrent files: {e:#}"),
+                            }
+                        }
+                    }
+                }
                 // The torrent's name is the sender's: as the item's file name it must be one
                 // name, not a path (GHSA-p4jr-mgjh-7vfr).
                 if let Some(name) = p.name.as_deref().map(super::sanitize_name)
@@ -2301,6 +2352,33 @@ mod tests {
         );
         s.proxy.mode = ProxyMode::None;
         assert_eq!(proxy_config(&s), ProxyConfig::None);
+    }
+
+    /// #363: the torrent session uses a SOCKS5 proxy only when asked, as `socks5://`.
+    #[test]
+    fn torrent_proxy_only_socks5_and_only_when_asked() {
+        let mut s = Settings::default();
+        s.proxy.mode = ProxyMode::Socks5;
+        s.proxy.address = "proxy.example:1080".into();
+        assert_eq!(torrent_proxy_url(&s), None);
+        s.proxy.torrents = true;
+        assert_eq!(
+            torrent_proxy_url(&s).as_deref(),
+            Some("socks5://proxy.example:1080")
+        );
+        s.proxy.username = "user".into();
+        s.proxy.password = "secret".into();
+        assert_eq!(
+            torrent_proxy_url(&s).as_deref(),
+            Some("socks5://user:secret@proxy.example:1080")
+        );
+        // No port: nothing librqbit could connect to.
+        s.proxy.address = "proxy.example".into();
+        assert_eq!(torrent_proxy_url(&s), None);
+        // HTTP proxies don't carry BitTorrent.
+        s.proxy.mode = ProxyMode::Http;
+        s.proxy.address = "proxy.example:3128".into();
+        assert_eq!(torrent_proxy_url(&s), None);
     }
 
     /// #262: yt-dlp gets the proxy's user name and password inside its URL, and a host on the

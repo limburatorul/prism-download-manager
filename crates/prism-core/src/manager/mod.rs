@@ -1143,6 +1143,7 @@ impl Core {
                 if let Some(item) = item {
                     let s = self.settings();
                     if item.status == Status::Completed
+                        && s.downloads.mark_of_the_web
                         && !matches!(item.kind, ItemKind::Http | ItemKind::Ftp)
                     {
                         // The Mark of the Web, as the engine gives what it fetches itself.
@@ -1222,7 +1223,9 @@ impl Core {
             ));
         }
         let data_dir = self.0.data_dir.clone();
-        let default_dir = self.settings().downloads.default_dir;
+        let settings = self.settings();
+        let default_dir = settings.downloads.default_dir.clone();
+        let proxy = jobs::torrent_proxy_url(&settings);
         let keep = self.torrents_to_keep();
         let engine = self
             .0
@@ -1232,6 +1235,7 @@ impl Core {
                     &data_dir.join("torrent-session"),
                     default_dir,
                     &|hash| keep(hash),
+                    proxy,
                 )
                 .await
             })
