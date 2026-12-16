@@ -39,18 +39,20 @@ function chip(c: ConnectionInfo): string {
   return `<span class="chip bad" id="conn" data-state="${c.state}"><span class="dot"></span>${t('notConnected')}</span>`;
 }
 
-function alertCard(c: ConnectionInfo): string {
+function alertCard(c: ConnectionInfo, remote = false): string {
   if (c.state === 'connected' || c.state === 'unknown') return '';
   const missing = c.state === 'host_missing';
-  const title = missing ? t('integrationMissing') : t('prismUnreachable');
+  const title = missing ? t('integrationMissing') : remote ? t('prismWebUnreachable') : t('prismUnreachable');
   const hint = missing
     ? t('repairHint')
-    : t('startOrRepairHint');
+    : remote
+      ? t('prismWebHint')
+      : t('startOrRepairHint');
   return `<section class="alert glass" id="fix">
     <span class="ic">${icons.alert(18)}</span><b>${title}</b>
     <p>${hint}${c.error ? `<br><span class="small">${esc(t('details', c.error))}</span>` : ''}</p>
     <div class="actions">
-      ${missing ? '' : `<button class="btn primary" data-act="launch">${icons.external(14)}${t('startPrism')}</button>`}
+      ${missing ? '' : remote ? `<button class="btn primary" data-act="options">${icons.gear(14)}${t('options')}</button>` : `<button class="btn primary" data-act="launch">${icons.external(14)}${t('startPrism')}</button>`}
       <button class="btn" data-act="retry">${icons.refresh(14)}${t('retry')}</button>
     </div>
   </section>`;
@@ -101,6 +103,7 @@ function mediaSection(media: MediaItem[]): string {
 function render(): void {
   if (!state) return;
   const { connection, media, state: st } = state;
+  const remote = !!st.remoteUrl;
   const capturing = st.settings.captureEnabled && !st.paused;
   app.innerHTML = `
     <header class="top">
@@ -108,7 +111,7 @@ function render(): void {
       <div class="brand"><b>Prism</b><span class="muted">${t('downloadManager')}</span></div>
       ${chip(connection)}
     </header>
-    ${alertCard(connection)}
+    ${alertCard(connection, remote)}
     <section class="row glass">
       <div class="tx"><b>${t('captureDownloads')}</b><span>${
         !st.settings.captureEnabled ? t('disabledInSettings') : st.paused ? t('capturePaused') : t('matchingOpenInPrism')
@@ -124,7 +127,7 @@ function render(): void {
       <button class="btn" data-act="collect" data-mode="videos">${icons.film(18)}${t('allVideos')}</button>
     </section>
     <footer class="foot">
-      <button class="btn ghost" data-act="open">${prismMark(16)}${t('openPrism')}</button>
+      <button class="btn ghost" data-act="open">${prismMark(16)}${remote ? t('openPrismWeb') : t('openPrism')}</button>
       <span class="spacer"></span>
       <button class="btn ghost icon" data-act="options" title="${t('options')}" aria-label="${t('options')}">${icons.gear(16)}</button>
     </footer>`;

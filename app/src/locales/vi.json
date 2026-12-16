@@ -1356,5 +1356,16 @@
   "The file's address or the page it's on": "Địa chỉ của tệp hoặc của trang chứa tệp",
   "Empty = the end of the address": "Để trống = phần cuối của địa chỉ",
   "0 = not known": "0 = không rõ",
-  "No rule matches": "Không có quy tắc nào khớp"
+  "No rule matches": "Không có quy tắc nào khớp",
+  "Pick a finished download in the list to convert it.": "Chọn một tệp đã tải xong trong danh sách để chuyển đổi.",
+  "Other finish actions need the desktop app.": "Các hành động khác khi hoàn tất cần ứng dụng máy tính.",
+  "Updates are available in the desktop app.": "Bản cập nhật có trong ứng dụng máy tính.",
+  "Desktop-only settings": "Cài đặt chỉ dành cho máy tính",
+  "Settings from the desktop app": "Cài đặt từ ứng dụng máy tính",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "Các giá trị chỉ dành cho máy tính này bị ẩn ở đây, nhưng prism-web không thể lưu cài đặt nào cho đến khi chúng được xóa. Trình quét được đặt lại về Tự động, lệnh tùy chỉnh, tham số và đường dẫn công cụ bị xóa.",
+  "Remove desktop-only values": "Xóa giá trị chỉ dành cho máy tính",
+  "yt-dlp updated": "Đã cập nhật yt-dlp",
+  "yt-dlp is managed outside Prism": "yt-dlp được quản lý bên ngoài Prism",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "Trong prism-web, đặt URL máy chủ và bearer token trong trang Tùy chọn của tiện ích; không dùng native messaging.",
+  "Could not copy the links": "Không thể sao chép các liên kết"
 }

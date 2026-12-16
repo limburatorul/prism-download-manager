@@ -377,5 +377,20 @@
   },
   "quality": {
     "message": "Quality"
+  },
+  "badgeUnauthorized": {
+    "message": "check Prism web token in Options"
+  },
+  "badgeServerDown": {
+    "message": "server or app not reachable"
+  },
+  "prismWebUnreachable": {
+    "message": "Prism web isn’t reachable"
+  },
+  "prismWebHint": {
+    "message": "Check the server URL and bearer token in Options, and that the server is running. Downloads stay in the browser meanwhile."
+  },
+  "openPrismWeb": {
+    "message": "Open Prism Web"
   }
 }

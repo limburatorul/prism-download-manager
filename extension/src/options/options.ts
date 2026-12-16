@@ -2,7 +2,7 @@ import { localizeDocument, t } from '../shared/i18n';
 import { api, sendInternal } from '../shared/api';
 import { prismMark } from '../shared/icons';
 import type { CaptureSettings } from '../shared/protocol';
-import { DEFAULT_SETTINGS, STATE_KEY, type StoredState, normalizeState } from '../shared/settings';
+import { DEFAULT_SETTINGS, STATE_KEY, type StoredState, normalizeRemoteUrl, normalizeState } from '../shared/settings';
 
 localizeDocument();
 
@@ -29,6 +29,8 @@ function fill(s: CaptureSettings, st?: StoredState): void {
   $<HTMLTextAreaElement>('excludedSites').value = s.excludedSites.join('\n');
   $<HTMLTextAreaElement>('videoSites').value = s.videoSites.join('\n');
   if (st) {
+    $<HTMLInputElement>('remoteUrl').value = st.remoteUrl;
+    $<HTMLInputElement>('remoteToken').value = st.remoteToken;
     $('source-line').textContent =
       st.settingsSource === 'app'
         ? t('localOverridesApp', st.appVersion ? ` (v${st.appVersion})` : '')
@@ -60,7 +62,17 @@ async function load(): Promise<void> {
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const r = await sendInternal<{ ok: boolean; state?: StoredState; error?: string }>({ kind: 'saveSettings', settings: read() });
+  const remoteUrl = $<HTMLInputElement>('remoteUrl').value;
+  if (remoteUrl.trim() && !normalizeRemoteUrl(remoteUrl)) {
+    setStatus('Enter an http(s) server root URL without credentials', 'bad');
+    return;
+  }
+  const r = await sendInternal<{ ok: boolean; state?: StoredState; error?: string }>({
+    kind: 'saveSettings',
+    settings: read(),
+    remoteUrl,
+    remoteToken: $<HTMLInputElement>('remoteToken').value,
+  });
   if (r?.ok && r.state) {
     fill(r.state.settings, r.state);
     setStatus(t('saved'), 'ok');

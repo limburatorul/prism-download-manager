@@ -12,7 +12,7 @@ import { t } from "../lib/i18n";
 import { bytesLine, canPause, displayName, formatPct, metaLine, progressOf, statusView } from "../lib/present";
 import { shortcutKey } from "../lib/platform";
 import { clickSelect, dragSelect, type MoveKey, moveSelect } from "../lib/selection";
-import { api } from "../lib/api";
+import { api, webMode } from "../lib/api";
 import { useApp, useCategoriesShown } from "../lib/store";
 import { attempt, useUi } from "../lib/ui";
 import { EmptyState } from "./EmptyState";
@@ -525,13 +525,13 @@ const Row = memo(function Row({ id, index, top, cols, selected, fresh, compact, 
       </div>
       <div className="row-actions" onMouseDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
         {item.status === "completed" ? (
-          <IconButton icon="open-file" label={t("Open")} size={16} onClick={() => actions.open(id)} />
+          !webMode && <IconButton icon="open-file" label={t("Open")} size={16} onClick={() => actions.open(id)} />
         ) : canPause(status) ? (
           <IconButton icon="pause" label={t("Pause")} size={16} onClick={() => actions.pause([id])} />
         ) : (
           <IconButton icon="resume" label={t("Resume")} size={16} onClick={() => actions.resume([id])} />
         )}
-        <IconButton icon="folder-open" label={showInFolderLabel()} size={16} onClick={() => actions.reveal(id)} />
+        {!webMode && <IconButton icon="folder-open" label={showInFolderLabel()} size={16} onClick={() => actions.reveal(id)} />}
         <IconButton icon="link" label={t("Copy link")} size={16} onClick={() => void actions.copyLinks([id])} />
       </div>
     </div>

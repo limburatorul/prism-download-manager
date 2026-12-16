@@ -1356,5 +1356,16 @@
   "The file's address or the page it's on": "Alamat file atau halaman tempat file itu berada",
   "Empty = the end of the address": "Kosong = akhir alamat",
   "0 = not known": "0 = tidak diketahui",
-  "No rule matches": "Tidak ada aturan yang cocok"
+  "No rule matches": "Tidak ada aturan yang cocok",
+  "Pick a finished download in the list to convert it.": "Pilih unduhan yang selesai dalam daftar untuk mengonversinya.",
+  "Other finish actions need the desktop app.": "Tindakan selesai lainnya memerlukan aplikasi desktop.",
+  "Updates are available in the desktop app.": "Pembaruan tersedia di aplikasi desktop.",
+  "Desktop-only settings": "Pengaturan khusus desktop",
+  "Settings from the desktop app": "Pengaturan dari aplikasi desktop",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "Nilai khusus desktop ini disembunyikan di sini, tetapi prism-web tidak dapat menyimpan pengaturan apa pun sampai nilai tersebut dihapus. Pemindai direset ke Otomatis dan perintah kustom, argumen, serta jalur alat dihapus.",
+  "Remove desktop-only values": "Hapus nilai khusus desktop",
+  "yt-dlp updated": "yt-dlp diperbarui",
+  "yt-dlp is managed outside Prism": "yt-dlp dikelola di luar Prism",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "Di prism-web, atur URL server dan token bearer di halaman Opsi ekstensi; pesan native tidak digunakan.",
+  "Could not copy the links": "Tautan tidak dapat disalin"
 }

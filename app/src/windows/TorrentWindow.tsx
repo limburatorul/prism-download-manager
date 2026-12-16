@@ -4,7 +4,7 @@ import { RecentDirs } from "../components/RecentDirs";
 import { SecondaryDownloadButton } from "../components/SecondaryDownloadButton";
 import { WindowFrame } from "../components/WindowFrame";
 import { Icon } from "../design/icons";
-import { api, type TorrentMeta, type TorrentSource } from "../lib/api";
+import { api, webMode, type TorrentMeta, type TorrentSource } from "../lib/api";
 import { formatBytes } from "../lib/format";
 import { t } from "../lib/i18n";
 import { folderFor } from "../lib/paths";
@@ -201,6 +201,7 @@ export default function TorrentWindow({ source, itemId }: { source?: string; ite
                     icon="folder"
                     label={t("Save folder")}
                   />
+                  {!webMode && (
                   <button
                     type="button"
                     className="btn"
@@ -214,6 +215,7 @@ export default function TorrentWindow({ source, itemId }: { source?: string; ite
                   >
                     {t("Browse…")}
                   </button>
+                  )}
                   <RecentDirs
                     current={dir}
                     onPick={(d) => {

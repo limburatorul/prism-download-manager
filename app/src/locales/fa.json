@@ -1380,5 +1380,16 @@
   "The file's address or the page it's on": "نشانی فایل یا صفحه‌ای که در آن است",
   "Empty = the end of the address": "خالی = انتهای نشانی",
   "0 = not known": "0 = نامعلوم",
-  "No rule matches": "هیچ قانونی جور نمی‌شود"
+  "No rule matches": "هیچ قانونی جور نمی‌شود",
+  "Pick a finished download in the list to convert it.": "برای تبدیل، یک دانلود تمام‌شده را در فهرست انتخاب کنید.",
+  "Other finish actions need the desktop app.": "کارهای دیگر پس از پایان به برنامهٔ دسکتاپ نیاز دارند.",
+  "Updates are available in the desktop app.": "به‌روزرسانی‌ها در برنامهٔ دسکتاپ در دسترس‌اند.",
+  "Desktop-only settings": "تنظیمات مخصوص دسکتاپ",
+  "Settings from the desktop app": "تنظیمات برنامهٔ دسکتاپ",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "این مقدارهای مخصوص دسکتاپ اینجا پنهان‌اند، اما prism-web تا وقتی حذف نشوند نمی‌تواند هیچ تنظیمی را ذخیره کند. اسکنر به «خودکار» برمی‌گردد و فرمان سفارشی، آرگومان‌ها و مسیر ابزارها پاک می‌شوند.",
+  "Remove desktop-only values": "حذف مقدارهای مخصوص دسکتاپ",
+  "yt-dlp updated": "yt-dlp به‌روز شد",
+  "yt-dlp is managed outside Prism": "yt-dlp بیرون از Prism مدیریت می‌شود",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "در prism-web، نشانی سرور و توکن را در صفحهٔ گزینه‌های افزونه تنظیم کنید؛ native messaging به کار نمی‌رود.",
+  "Could not copy the links": "پیوندها کپی نشدند"
 }

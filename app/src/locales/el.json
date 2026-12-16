@@ -1380,5 +1380,16 @@
   "The file's address or the page it's on": "Η διεύθυνση του αρχείου ή της σελίδας όπου βρίσκεται",
   "Empty = the end of the address": "Κενό = το τέλος της διεύθυνσης",
   "0 = not known": "0 = άγνωστο",
-  "No rule matches": "Κανένας κανόνας δεν ταιριάζει"
+  "No rule matches": "Κανένας κανόνας δεν ταιριάζει",
+  "Pick a finished download in the list to convert it.": "Επιλέξτε μια ολοκληρωμένη λήψη στη λίστα για να τη μετατρέψετε.",
+  "Other finish actions need the desktop app.": "Οι άλλες ενέργειες ολοκλήρωσης χρειάζονται την εφαρμογή υπολογιστή.",
+  "Updates are available in the desktop app.": "Οι ενημερώσεις είναι διαθέσιμες στην εφαρμογή υπολογιστή.",
+  "Desktop-only settings": "Ρυθμίσεις μόνο για υπολογιστή",
+  "Settings from the desktop app": "Ρυθμίσεις από την εφαρμογή υπολογιστή",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "Αυτές οι τιμές μόνο για υπολογιστή είναι κρυμμένες εδώ, αλλά το prism-web δεν μπορεί να αποθηκεύσει ρυθμίσεις μέχρι να αφαιρεθούν. Ο σαρωτής επιστρέφει στο Αυτόματο και η προσαρμοσμένη εντολή, τα ορίσματα και οι διαδρομές εργαλείων διαγράφονται.",
+  "Remove desktop-only values": "Αφαίρεση τιμών μόνο για υπολογιστή",
+  "yt-dlp updated": "Το yt-dlp ενημερώθηκε",
+  "yt-dlp is managed outside Prism": "Το yt-dlp διαχειρίζεται εκτός Prism",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "Στο prism-web, ορίστε τη διεύθυνση του διακομιστή και το token στη σελίδα Επιλογών της επέκτασης· δεν χρησιμοποιείται native messaging.",
+  "Could not copy the links": "Δεν ήταν δυνατή η αντιγραφή των συνδέσμων"
 }

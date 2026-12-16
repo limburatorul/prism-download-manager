@@ -1380,5 +1380,16 @@
   "The file's address or the page it's on": "ফাইলের ঠিকানা বা যে পেজে এটি আছে",
   "Empty = the end of the address": "খালি = ঠিকানার শেষ অংশ",
   "0 = not known": "0 = জানা নেই",
-  "No rule matches": "কোনো নিয়ম মেলে না"
+  "No rule matches": "কোনো নিয়ম মেলে না",
+  "Pick a finished download in the list to convert it.": "রূপান্তর করতে তালিকা থেকে একটি সম্পূর্ণ ডাউনলোড বাছুন।",
+  "Other finish actions need the desktop app.": "শেষ হলে অন্যান্য কাজের জন্য ডেস্কটপ অ্যাপ দরকার।",
+  "Updates are available in the desktop app.": "আপডেট ডেস্কটপ অ্যাপে পাওয়া যায়।",
+  "Desktop-only settings": "শুধু ডেস্কটপের সেটিংস",
+  "Settings from the desktop app": "ডেস্কটপ অ্যাপের সেটিংস",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "ডেস্কটপের এই মানগুলো এখানে লুকানো, কিন্তু এগুলো সরানো না পর্যন্ত prism-web কোনো সেটিংস সংরক্ষণ করতে পারে না। স্ক্যানার স্বয়ংক্রিয়-তে ফিরে যায় এবং কাস্টম কমান্ড, আর্গুমেন্ট ও টুলের পথ মুছে যায়।",
+  "Remove desktop-only values": "শুধু ডেস্কটপের মান সরান",
+  "yt-dlp updated": "yt-dlp আপডেট হয়েছে",
+  "yt-dlp is managed outside Prism": "yt-dlp Prism-এর বাইরে পরিচালিত হয়",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "prism-web-এ এক্সটেনশনের অপশন পেজে সার্ভারের URL ও bearer টোকেন সেট করুন; native messaging ব্যবহার হয় না।",
+  "Could not copy the links": "লিংকগুলো কপি করা যায়নি"
 }

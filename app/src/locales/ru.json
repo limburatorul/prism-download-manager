@@ -1428,5 +1428,16 @@
   "The file's address or the page it's on": "Адрес файла или страницы, на которой он находится",
   "Empty = the end of the address": "Пусто = конец адреса",
   "0 = not known": "0 = неизвестен",
-  "No rule matches": "Ни одно правило не подходит"
+  "No rule matches": "Ни одно правило не подходит",
+  "Pick a finished download in the list to convert it.": "Чтобы конвертировать, выберите в списке завершённую загрузку.",
+  "Other finish actions need the desktop app.": "Другие действия по завершении доступны только в настольном приложении.",
+  "Updates are available in the desktop app.": "Обновления доступны в настольном приложении.",
+  "Desktop-only settings": "Настройки только для настольного приложения",
+  "Settings from the desktop app": "Настройки из настольного приложения",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "Эти значения только для настольного приложения здесь скрыты, но prism-web не может сохранять настройки, пока они не удалены. Сканер вернётся к «Автоматически», а своя команда, аргументы и пути к инструментам будут очищены.",
+  "Remove desktop-only values": "Удалить значения настольного приложения",
+  "yt-dlp updated": "yt-dlp обновлён",
+  "yt-dlp is managed outside Prism": "yt-dlp управляется вне Prism",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "В prism-web укажите адрес сервера и токен на странице параметров расширения; native messaging не используется.",
+  "Could not copy the links": "Не удалось скопировать ссылки"
 }

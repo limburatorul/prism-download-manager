@@ -1404,5 +1404,16 @@
   "The file's address or the page it's on": "La dirección del archivo o de la página en la que está",
   "Empty = the end of the address": "Vacío = el final de la dirección",
   "0 = not known": "0 = desconocido",
-  "No rule matches": "Ninguna regla coincide"
+  "No rule matches": "Ninguna regla coincide",
+  "Pick a finished download in the list to convert it.": "Selecciona una descarga terminada en la lista para convertirla.",
+  "Other finish actions need the desktop app.": "Las demás acciones al finalizar requieren la aplicación de escritorio.",
+  "Updates are available in the desktop app.": "Las actualizaciones están disponibles en la aplicación de escritorio.",
+  "Desktop-only settings": "Ajustes solo para escritorio",
+  "Settings from the desktop app": "Ajustes de la aplicación de escritorio",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "Estos valores solo para escritorio están ocultos aquí, pero prism-web no puede guardar ningún ajuste hasta que se eliminen. El escáner se restablece a Automático y se borran el comando personalizado, los argumentos y las rutas de las herramientas.",
+  "Remove desktop-only values": "Eliminar valores solo para escritorio",
+  "yt-dlp updated": "yt-dlp actualizado",
+  "yt-dlp is managed outside Prism": "yt-dlp se administra fuera de Prism",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "En prism-web, configura la URL del servidor y el token Bearer en la página de opciones de la extensión; no se usa la mensajería nativa.",
+  "Could not copy the links": "No se pudieron copiar los enlaces"
 }

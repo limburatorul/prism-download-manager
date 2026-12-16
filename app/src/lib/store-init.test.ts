@@ -12,6 +12,7 @@ vi.mock("./api", () => ({
   api: { bootstrap: bridge.bootstrap, nativeMaterial: bridge.nativeMaterial },
   onCoreEvent: bridge.listen,
   inTauri: false,
+  webMode: false,
 }));
 const { useApp } = await import("./store");
 

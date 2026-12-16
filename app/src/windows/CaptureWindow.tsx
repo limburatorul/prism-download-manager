@@ -8,7 +8,7 @@ import { WindowFrame } from "../components/WindowFrame";
 import { ZipContents } from "../components/ZipContents";
 import { Icon } from "../design/icons";
 import { actions } from "../lib/actions";
-import { api, onCoreEvent } from "../lib/api";
+import { api, webMode, onCoreEvent } from "../lib/api";
 import { formatBytes, hostOf } from "../lib/format";
 import { fromFields, mergePasted, parsePastedHeaders, settleFields, toFields, type HeaderFields } from "../lib/headers";
 import { t } from "../lib/i18n";
@@ -311,6 +311,7 @@ export default function CaptureWindow({ id }: { id: string }) {
                 icon="folder"
                 label={t("Save folder")}
               />
+              {!webMode && (
               <button
                 type="button"
                 className="btn"
@@ -324,6 +325,7 @@ export default function CaptureWindow({ id }: { id: string }) {
               >
                 {t("Browse…")}
               </button>
+              )}
               <RecentDirs
                 current={dir}
                 onPick={(d) => {

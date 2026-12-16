@@ -1476,5 +1476,16 @@
   "The file's address or the page it's on": "عنوان الملف أو الصفحة التي يوجد فيها",
   "Empty = the end of the address": "فارغ = نهاية العنوان",
   "0 = not known": "0 = غير معروف",
-  "No rule matches": "لا تطابق أي قاعدة"
+  "No rule matches": "لا تطابق أي قاعدة",
+  "Pick a finished download in the list to convert it.": "اختر تنزيلًا مكتملًا من القائمة لتحويله.",
+  "Other finish actions need the desktop app.": "تحتاج إجراءات الإنهاء الأخرى إلى تطبيق سطح المكتب.",
+  "Updates are available in the desktop app.": "التحديثات متاحة في تطبيق سطح المكتب.",
+  "Desktop-only settings": "إعدادات سطح المكتب فقط",
+  "Settings from the desktop app": "إعدادات من تطبيق سطح المكتب",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "هذه القيم الخاصة بسطح المكتب مخفية هنا، لكن prism-web لا يمكنه حفظ أي إعدادات حتى تُزال. تتم إعادة ضبط الماسح إلى تلقائي ويتم مسح الأمر المخصص والوسائط ومسارات الأدوات.",
+  "Remove desktop-only values": "إزالة قيم سطح المكتب فقط",
+  "yt-dlp updated": "تم تحديث yt-dlp",
+  "yt-dlp is managed outside Prism": "yt-dlp مُدار خارج Prism",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "في prism-web، اضبط عنوان URL للخادم ورمز الحامل في صفحة خيارات الإضافة؛ لا يُستخدم المراسلة الأصلية.",
+  "Could not copy the links": "تعذر نسخ الروابط"
 }

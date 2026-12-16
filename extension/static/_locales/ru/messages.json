@@ -377,5 +377,20 @@
   },
   "quality": {
     "message": "Качество"
+  },
+  "badgeUnauthorized": {
+    "message": "проверьте токен Prism Web в параметрах"
+  },
+  "badgeServerDown": {
+    "message": "сервер или приложение недоступны"
+  },
+  "prismWebUnreachable": {
+    "message": "Prism Web недоступен"
+  },
+  "prismWebHint": {
+    "message": "Проверьте адрес сервера и токен в параметрах, а также что сервер запущен. Тем временем загрузки останутся в браузере."
+  },
+  "openPrismWeb": {
+    "message": "Открыть Prism Web"
   }
 }

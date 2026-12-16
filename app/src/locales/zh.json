@@ -1356,5 +1356,16 @@
   "The file's address or the page it's on": "文件的地址，或文件所在页面的地址",
   "Empty = the end of the address": "留空 = 地址的末尾",
   "0 = not known": "0 = 未知",
-  "No rule matches": "没有匹配的规则"
+  "No rule matches": "没有匹配的规则",
+  "Pick a finished download in the list to convert it.": "在列表中选择一个已完成的下载以进行转换。",
+  "Other finish actions need the desktop app.": "其他完成操作需要桌面应用。",
+  "Updates are available in the desktop app.": "更新可在桌面应用中使用。",
+  "Desktop-only settings": "仅限桌面的设置",
+  "Settings from the desktop app": "来自桌面应用的设置",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "这些仅限桌面的值在此处隐藏，但在移除之前 prism-web 无法保存任何设置。扫描器将重置为“自动”，自定义命令、参数和工具路径将被清除。",
+  "Remove desktop-only values": "移除仅限桌面的值",
+  "yt-dlp updated": "yt-dlp 已更新",
+  "yt-dlp is managed outside Prism": "yt-dlp 在 Prism 之外管理",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "在 prism-web 中，请在扩展的选项页面设置服务器 URL 和持有者令牌；不使用原生消息传递。",
+  "Could not copy the links": "无法复制链接"
 }

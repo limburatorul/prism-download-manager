@@ -446,6 +446,12 @@ fn next_request_size(prev: u64, bytes: u64, elapsed: Duration, min: u64, max: u6
     target.max(prev.saturating_mul(2)).clamp(min, max)
 }
 
+impl SegCtx {
+    fn table_resumable(&self) -> bool {
+        self.job.meta().resumable
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -475,11 +481,5 @@ mod tests {
         assert_eq!(next_request_size(cap, cap, Duration::from_secs(1), cap, cap), cap);
         // Nothing measured: keep the previous size.
         assert_eq!(next_request_size(MIN, 0, Duration::from_secs(1), MIN, MAX), MIN);
-    }
-}
-
-impl SegCtx {
-    fn table_resumable(&self) -> bool {
-        self.job.meta().resumable
     }
 }

@@ -1356,5 +1356,16 @@
   "The file's address or the page it's on": "ファイルのアドレス、またはファイルがあるページのアドレス",
   "Empty = the end of the address": "空欄 = アドレスの末尾",
   "0 = not known": "0 = 不明",
-  "No rule matches": "一致するルールはありません"
+  "No rule matches": "一致するルールはありません",
+  "Pick a finished download in the list to convert it.": "変換するには、一覧で完了したダウンロードを選んでください。",
+  "Other finish actions need the desktop app.": "その他の完了時の動作にはデスクトップ アプリが必要です。",
+  "Updates are available in the desktop app.": "更新はデスクトップ アプリで利用できます。",
+  "Desktop-only settings": "デスクトップ専用の設定",
+  "Settings from the desktop app": "デスクトップ アプリの設定",
+  "These desktop-only values are hidden here, but prism-web cannot save any settings until they are removed. The scanner is reset to Automatic and the custom command, arguments and tool paths are cleared.": "これらのデスクトップ専用の値はここでは表示されませんが、削除するまで prism-web は設定を保存できません。スキャナーは「自動」に戻り、カスタム コマンド、引数、ツールのパスは消去されます。",
+  "Remove desktop-only values": "デスクトップ専用の値を削除",
+  "yt-dlp updated": "yt-dlp を更新しました",
+  "yt-dlp is managed outside Prism": "yt-dlp は Prism の外で管理されています",
+  "In prism-web, set the server URL and bearer token in the extension Options page; native messaging is not used.": "prism-web では、拡張機能のオプション ページでサーバー URL とベアラー トークンを設定します。ネイティブ メッセージングは使用しません。",
+  "Could not copy the links": "リンクをコピーできませんでした"
 }

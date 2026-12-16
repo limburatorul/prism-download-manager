@@ -377,5 +377,20 @@
   },
   "quality": {
     "message": "画質"
+  },
+  "badgeUnauthorized": {
+    "message": "オプションで Prism Web のトークンを確認してください"
+  },
+  "badgeServerDown": {
+    "message": "サーバーまたはアプリに接続できません"
+  },
+  "prismWebUnreachable": {
+    "message": "Prism Web に接続できません"
+  },
+  "prismWebHint": {
+    "message": "オプションのサーバー URL とベアラートークン、サーバーが動作していることを確認してください。その間、ダウンロードはブラウザーに残ります。"
+  },
+  "openPrismWeb": {
+    "message": "Prism Web を開く"
   }
 }
