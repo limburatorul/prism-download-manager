@@ -1444,5 +1444,18 @@
   "Liquid Glass": "Жидкое стекло",
   "Background blur": "Размытие фона",
   "Controls blur and translucency on glass surfaces.": "Настраивает размытие и прозрачность стеклянных поверхностей.",
-  "Speed Details": "Подробности о скорости"
+  "Speed Details": "Подробности о скорости",
+  "Group similar downloads": "Группировать похожие загрузки",
+  "Expand all groups": "Развернуть все группы",
+  "Collapse all groups": "Свернуть все группы",
+  "Groups": "Группы",
+  "Group": "Группа",
+  "New group…": "Новая группа…",
+  "Remove from group": "Убрать из группы",
+  "Rename group…": "Переименовать группу…",
+  "Ungroup": "Разгруппировать",
+  "New group": "Новая группа",
+  "Rename group": "Переименовать группу",
+  "Group name": "Название группы",
+  "Create group": "Создать группу"
 }

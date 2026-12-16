@@ -1444,5 +1444,18 @@
   "Liquid Glass": "Tekuté sklo",
   "Background blur": "Rozostření pozadí",
   "Controls blur and translucency on glass surfaces.": "Ovládá rozmazání a průsvitnost skleněných ploch.",
-  "Speed Details": "Podrobnosti o rychlosti"
+  "Speed Details": "Podrobnosti o rychlosti",
+  "Group similar downloads": "Seskupit podobná stahování",
+  "Expand all groups": "Rozbalit všechny skupiny",
+  "Collapse all groups": "Sbalit všechny skupiny",
+  "Groups": "Skupiny",
+  "Group": "Skupina",
+  "New group…": "Nová skupina…",
+  "Remove from group": "Odebrat ze skupiny",
+  "Rename group…": "Přejmenovat skupinu…",
+  "Ungroup": "Zrušit skupinu",
+  "New group": "Nová skupina",
+  "Rename group": "Přejmenovat skupinu",
+  "Group name": "Název skupiny",
+  "Create group": "Vytvořit skupinu"
 }

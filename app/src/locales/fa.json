@@ -1396,5 +1396,18 @@
   "Liquid Glass": "شیشه مایع",
   "Background blur": "تاری پس‌زمینه",
   "Controls blur and translucency on glass surfaces.": "تاری و نیمه‌شفاف بودن سطوح شیشه‌ای را تنظیم می‌کند.",
-  "Speed Details": "جزئیات سرعت"
+  "Speed Details": "جزئیات سرعت",
+  "Group similar downloads": "گروه‌بندی دانلودهای مشابه",
+  "Expand all groups": "باز کردن همهٔ گروه‌ها",
+  "Collapse all groups": "بستن همهٔ گروه‌ها",
+  "Groups": "گروه‌ها",
+  "Group": "گروه",
+  "New group…": "گروه جدید…",
+  "Remove from group": "حذف از گروه",
+  "Rename group…": "تغییر نام گروه…",
+  "Ungroup": "لغو گروه‌بندی",
+  "New group": "گروه جدید",
+  "Rename group": "تغییر نام گروه",
+  "Group name": "نام گروه",
+  "Create group": "ایجاد گروه"
 }

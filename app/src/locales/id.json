@@ -1372,5 +1372,18 @@
   "Liquid Glass": "Kaca cair",
   "Background blur": "Buram latar belakang",
   "Controls blur and translucency on glass surfaces.": "Mengatur keburaman dan transparansi permukaan kaca.",
-  "Speed Details": "Detail kecepatan"
+  "Speed Details": "Detail kecepatan",
+  "Group similar downloads": "Kelompokkan unduhan yang mirip",
+  "Expand all groups": "Bentangkan semua grup",
+  "Collapse all groups": "Ciutkan semua grup",
+  "Groups": "Grup",
+  "Group": "Grup",
+  "New group…": "Grup baru…",
+  "Remove from group": "Keluarkan dari grup",
+  "Rename group…": "Ganti nama grup…",
+  "Ungroup": "Bubarkan grup",
+  "New group": "Grup baru",
+  "Rename group": "Ganti nama grup",
+  "Group name": "Nama grup",
+  "Create group": "Buat grup"
 }

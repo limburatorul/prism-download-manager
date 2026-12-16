@@ -1492,5 +1492,18 @@
   "Liquid Glass": "الزجاج السائل",
   "Background blur": "تمويه الخلفية",
   "Controls blur and translucency on glass surfaces.": "يتحكم في التمويه والشفافية على الأسطح الزجاجية.",
-  "Speed Details": "تفاصيل السرعة"
+  "Speed Details": "تفاصيل السرعة",
+  "Group similar downloads": "تجميع التنزيلات المتشابهة",
+  "Expand all groups": "توسيع كل المجموعات",
+  "Collapse all groups": "طي كل المجموعات",
+  "Groups": "المجموعات",
+  "Group": "مجموعة",
+  "New group…": "مجموعة جديدة…",
+  "Remove from group": "إزالة من المجموعة",
+  "Rename group…": "إعادة تسمية المجموعة…",
+  "Ungroup": "فك التجميع",
+  "New group": "مجموعة جديدة",
+  "Rename group": "إعادة تسمية المجموعة",
+  "Group name": "اسم المجموعة",
+  "Create group": "إنشاء مجموعة"
 }

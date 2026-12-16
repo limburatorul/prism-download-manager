@@ -1396,5 +1396,18 @@
   "Liquid Glass": "Liquid Glass",
   "Background blur": "Θόλωση φόντου",
   "Controls blur and translucency on glass surfaces.": "Ελέγχει τη θόλωση και τη διαφάνεια των γυάλινων επιφανειών.",
-  "Speed Details": "Λεπτομέρειες ταχύτητας"
+  "Speed Details": "Λεπτομέρειες ταχύτητας",
+  "Group similar downloads": "Ομαδοποίηση παρόμοιων λήψεων",
+  "Expand all groups": "Ανάπτυξη όλων των ομάδων",
+  "Collapse all groups": "Σύμπτυξη όλων των ομάδων",
+  "Groups": "Ομάδες",
+  "Group": "Ομάδα",
+  "New group…": "Νέα ομάδα…",
+  "Remove from group": "Αφαίρεση από την ομάδα",
+  "Rename group…": "Μετονομασία ομάδας…",
+  "Ungroup": "Κατάργηση ομαδοποίησης",
+  "New group": "Νέα ομάδα",
+  "Rename group": "Μετονομασία ομάδας",
+  "Group name": "Όνομα ομάδας",
+  "Create group": "Δημιουργία ομάδας"
 }

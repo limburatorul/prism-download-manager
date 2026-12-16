@@ -21,7 +21,9 @@ export type Dialog =
   | { kind: "batch" }
   | { kind: "speedLimit"; ids: string[] }
   | { kind: "refreshUrl"; id: string }
-  | { kind: "redownload"; ids: string[] };
+  | { kind: "redownload"; ids: string[] }
+  /** Put `ids` into a new group of the user's, or rename the group `groupId`. */
+  | { kind: "group"; ids: string[]; groupId?: string };
 
 export type MenuEntry =
   | {
@@ -64,10 +66,12 @@ interface Persisted {
   /** The sidebar as a narrow icon rail (#239). */
   sidebarCollapsed: boolean;
   widths: Partial<Record<ColumnKey, number>>;
+  /** Groups shown open in the list, by row key (`lib/groups.ts`); the others show closed. */
+  openGroups: string[];
 }
 
 function load(): Persisted {
-  const fallback: Persisted = { sidebarWidth: DEFAULT_SIDEBAR_WIDTH, bottomOpen: true, bottomTab: "connections", bottomHeight: 248, sidebarCollapsed: false, widths: {} };
+  const fallback: Persisted = { sidebarWidth: DEFAULT_SIDEBAR_WIDTH, bottomOpen: true, bottomTab: "connections", bottomHeight: 248, sidebarCollapsed: false, widths: {}, openGroups: [] };
   try {
     const loaded: Persisted = { ...fallback, ...JSON.parse(localStorage.getItem(LS) ?? "{}") };
     return { ...loaded, sidebarWidth: constrainSidebarWidth(loaded.sidebarWidth) };
@@ -108,11 +112,14 @@ interface UiState extends Persisted {
   setSidebarCollapsed: (v: boolean) => void;
   setWidths: (widths: Partial<Record<ColumnKey, number>>) => void;
   setSidebarWidth: (width: number) => void;
+  /** Opens or closes the group `key` in the list. */
+  toggleGroup: (key: string) => void;
+  setOpenGroups: (keys: string[]) => void;
   setDragOver: (v: boolean) => void;
   dismissToast: (id: number) => void;
 }
 
-const persisted = (s: UiState): Persisted => ({ sidebarWidth: s.sidebarWidth, bottomOpen: s.bottomOpen, bottomTab: s.bottomTab, bottomHeight: s.bottomHeight, sidebarCollapsed: s.sidebarCollapsed, widths: s.widths });
+const persisted = (s: UiState): Persisted => ({ sidebarWidth: s.sidebarWidth, bottomOpen: s.bottomOpen, bottomTab: s.bottomTab, bottomHeight: s.bottomHeight, sidebarCollapsed: s.sidebarCollapsed, widths: s.widths, openGroups: s.openGroups });
 let nextMenuId = 0;
 
 export const useUi = create<UiState>((set, get) => ({
@@ -147,6 +154,15 @@ export const useUi = create<UiState>((set, get) => ({
   },
   setSidebarWidth: (width) => {
     set({ sidebarWidth: constrainSidebarWidth(width) });
+    save(persisted(get()));
+  },
+  toggleGroup: (key) => {
+    const open = get().openGroups;
+    get().setOpenGroups(open.includes(key) ? open.filter((k) => k !== key) : [...open, key]);
+  },
+  setOpenGroups: (openGroups) => {
+    // Kept to the latest few hundred, so keys of groups long gone don't pile up.
+    set({ openGroups: openGroups.slice(-300) });
     save(persisted(get()));
   },
   setDragOver: (dragOver) => set({ dragOver }),

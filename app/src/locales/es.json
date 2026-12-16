@@ -1420,5 +1420,18 @@
   "Liquid Glass": "Cristal líquido",
   "Background blur": "Desenfoque del fondo",
   "Controls blur and translucency on glass surfaces.": "Controla el desenfoque y la translucidez de las superficies de cristal.",
-  "Speed Details": "Detalles de velocidad"
+  "Speed Details": "Detalles de velocidad",
+  "Group similar downloads": "Agrupar descargas similares",
+  "Expand all groups": "Expandir todos los grupos",
+  "Collapse all groups": "Contraer todos los grupos",
+  "Groups": "Grupos",
+  "Group": "Grupo",
+  "New group…": "Nuevo grupo…",
+  "Remove from group": "Quitar del grupo",
+  "Rename group…": "Cambiar nombre del grupo…",
+  "Ungroup": "Desagrupar",
+  "New group": "Nuevo grupo",
+  "Rename group": "Cambiar nombre del grupo",
+  "Group name": "Nombre del grupo",
+  "Create group": "Crear grupo"
 }

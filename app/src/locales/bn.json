@@ -1396,5 +1396,18 @@
   "Liquid Glass": "Liquid Glass",
   "Background blur": "পটভূমি ঝাপসা",
   "Controls blur and translucency on glass surfaces.": "কাচের মতো অংশে ঝাপসা ভাব ও স্বচ্ছতা নিয়ন্ত্রণ করে।",
-  "Speed Details": "গতির বিস্তারিত"
+  "Speed Details": "গতির বিস্তারিত",
+  "Group similar downloads": "একই রকম ডাউনলোড একসাথে রাখুন",
+  "Expand all groups": "সব গ্রুপ খুলুন",
+  "Collapse all groups": "সব গ্রুপ বন্ধ করুন",
+  "Groups": "গ্রুপ",
+  "Group": "গ্রুপ",
+  "New group…": "নতুন গ্রুপ…",
+  "Remove from group": "গ্রুপ থেকে সরান",
+  "Rename group…": "গ্রুপের নাম বদলান…",
+  "Ungroup": "গ্রুপ ভাঙুন",
+  "New group": "নতুন গ্রুপ",
+  "Rename group": "গ্রুপের নাম বদলান",
+  "Group name": "গ্রুপের নাম",
+  "Create group": "গ্রুপ তৈরি করুন"
 }

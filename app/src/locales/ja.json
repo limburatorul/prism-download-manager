@@ -1372,5 +1372,18 @@
   "Liquid Glass": "Liquid Glass",
   "Background blur": "背景のぼかし",
   "Controls blur and translucency on glass surfaces.": "ガラス面のぼかしと半透明度を調整します。",
-  "Speed Details": "速度の詳細"
+  "Speed Details": "速度の詳細",
+  "Group similar downloads": "似たダウンロードをまとめる",
+  "Expand all groups": "すべてのグループを展開",
+  "Collapse all groups": "すべてのグループを折りたたむ",
+  "Groups": "グループ",
+  "Group": "グループ",
+  "New group…": "新しいグループ…",
+  "Remove from group": "グループから外す",
+  "Rename group…": "グループ名を変更…",
+  "Ungroup": "グループを解除",
+  "New group": "新しいグループ",
+  "Rename group": "グループ名を変更",
+  "Group name": "グループ名",
+  "Create group": "グループを作成"
 }

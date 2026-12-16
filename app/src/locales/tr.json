@@ -1396,5 +1396,18 @@
   "Liquid Glass": "Sıvı Cam",
   "Background blur": "Arka plan bulanıklığı",
   "Controls blur and translucency on glass surfaces.": "Cam yüzeylerdeki bulanıklığı ve yarı saydamlığı ayarlar.",
-  "Speed Details": "Hız ayrıntıları"
+  "Speed Details": "Hız ayrıntıları",
+  "Group similar downloads": "Benzer indirmeleri grupla",
+  "Expand all groups": "Tüm grupları genişlet",
+  "Collapse all groups": "Tüm grupları daralt",
+  "Groups": "Gruplar",
+  "Group": "Grup",
+  "New group…": "Yeni grup…",
+  "Remove from group": "Gruptan çıkar",
+  "Rename group…": "Grubu yeniden adlandır…",
+  "Ungroup": "Grubu dağıt",
+  "New group": "Yeni grup",
+  "Rename group": "Grubu yeniden adlandır",
+  "Group name": "Grup adı",
+  "Create group": "Grup oluştur"
 }

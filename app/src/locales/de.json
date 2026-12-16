@@ -1396,5 +1396,18 @@
   "Liquid Glass": "Liquid Glass",
   "Background blur": "Hintergrundunschärfe",
   "Controls blur and translucency on glass surfaces.": "Steuert Weichzeichnung und Transparenz von Glasflächen.",
-  "Speed Details": "Geschwindigkeitsdetails"
+  "Speed Details": "Geschwindigkeitsdetails",
+  "Group similar downloads": "Ähnliche Downloads gruppieren",
+  "Expand all groups": "Alle Gruppen aufklappen",
+  "Collapse all groups": "Alle Gruppen zuklappen",
+  "Groups": "Gruppen",
+  "Group": "Gruppe",
+  "New group…": "Neue Gruppe…",
+  "Remove from group": "Aus Gruppe entfernen",
+  "Rename group…": "Gruppe umbenennen…",
+  "Ungroup": "Gruppierung aufheben",
+  "New group": "Neue Gruppe",
+  "Rename group": "Gruppe umbenennen",
+  "Group name": "Gruppenname",
+  "Create group": "Gruppe erstellen"
 }
