@@ -26,7 +26,7 @@ const sendMessage = vi.fn(async (_msg: unknown) => undefined);
 (globalThis as unknown as { chrome: unknown }).chrome = {
   runtime: { sendMessage, openOptionsPage: vi.fn() },
   i18n: { getMessage: () => '', getUILanguage: () => 'en' },
-  storage: { local: { get: vi.fn(async () => ({})) } },
+  storage: { local: { get: vi.fn(async () => ({})) }, onChanged: { addListener: vi.fn() } },
 };
 
 await import('../src/options/options');
