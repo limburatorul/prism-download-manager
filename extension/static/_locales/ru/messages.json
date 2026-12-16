@@ -1,0 +1,381 @@
+{
+  "extensionName": {
+    "message": "Prism Download Manager"
+  },
+  "extensionDescription": {
+    "message": "Передаёт загрузки, видео и ссылки в менеджер загрузок Prism."
+  },
+  "extensionOptions": {
+    "message": "Prism — параметры расширения"
+  },
+  "downloadManager": {
+    "message": "Менеджер загрузок"
+  },
+  "connected": {
+    "message": "Подключено"
+  },
+  "checking": {
+    "message": "Проверка…"
+  },
+  "notConnected": {
+    "message": "Не подключено"
+  },
+  "integrationMissing": {
+    "message": "Интеграция с браузером не установлена"
+  },
+  "prismUnreachable": {
+    "message": "Prism не отвечает"
+  },
+  "repairHint": {
+    "message": "Исправление: откройте Prism › Настройки › Интеграция с браузером и нажмите «Восстановить»."
+  },
+  "startOrRepairHint": {
+    "message": "Запустите Prism или откройте Prism › Настройки › Интеграция с браузером › «Восстановить». Тем временем загрузки останутся в браузере."
+  },
+  "details": {
+    "message": "Подробности: $value1$",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "startPrism": {
+    "message": "Запустить Prism"
+  },
+  "retry": {
+    "message": "Повторить"
+  },
+  "captureDownloads": {
+    "message": "Захватывать загрузки"
+  },
+  "disabledInSettings": {
+    "message": "Отключено в настройках"
+  },
+  "capturePaused": {
+    "message": "Пауза — браузер скачивает файлы сам"
+  },
+  "matchingOpenInPrism": {
+    "message": "Подходящие файлы открываются в Prism"
+  },
+  "pauseCapture": {
+    "message": "Приостановить захват"
+  },
+  "mediaOnPage": {
+    "message": "Медиа на этой странице"
+  },
+  "download": {
+    "message": "Скачать"
+  },
+  "noMedia": {
+    "message": "Медиа пока не найдено"
+  },
+  "playMediaHint": {
+    "message": "Включите на странице видео или аудио — оно появится здесь."
+  },
+  "allLinks": {
+    "message": "Все ссылки"
+  },
+  "allImages": {
+    "message": "Все изображения"
+  },
+  "allVideos": {
+    "message": "Все видео"
+  },
+  "openPrism": {
+    "message": "Открыть Prism"
+  },
+  "options": {
+    "message": "Параметры"
+  },
+  "sentToPrism": {
+    "message": "Отправлено в Prism"
+  },
+  "sentOne": {
+    "message": "Отправлен 1 файл в Prism"
+  },
+  "sentMany": {
+    "message": "Отправлено файлов в Prism: $value1$",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingFound": {
+    "message": "На этой странице ничего не найдено"
+  },
+  "somethingWentWrong": {
+    "message": "Что-то пошло не так"
+  },
+  "extensionRestarting": {
+    "message": "Расширение Prism перезапускается — повторите"
+  },
+  "browserIntegration": {
+    "message": "Интеграция Prism с браузером"
+  },
+  "settingsFollowApp": {
+    "message": "Настройки следуют за приложением Prism."
+  },
+  "syncFromPrism": {
+    "message": "Синхронизировать из Prism"
+  },
+  "captureHint": {
+    "message": "Подходящие загрузки браузера передаются в Prism."
+  },
+  "showVideoButton": {
+    "message": "Показывать кнопку «Скачать» на видео"
+  },
+  "showVideoButtonHint": {
+    "message": "Плавающая кнопка появляется при наведении на видео."
+  },
+  "smallButton": {
+    "message": "Маленькая кнопка"
+  },
+  "smallButtonHint": {
+    "message": "Только круглый значок Prism, чтобы меньше закрывать видео."
+  },
+  "bypassKey": {
+    "message": "Клавиша пропуска"
+  },
+  "bypassKeyHint": {
+    "message": "Удерживайте эту клавишу при щелчке по ссылке, чтобы браузер скачал её сам."
+  },
+  "holdToCapture": {
+    "message": "Захватывать только с клавишей"
+  },
+  "holdToCaptureHint": {
+    "message": "Браузер скачивает как обычно; удерживайте клавишу при щелчке по ссылке, чтобы отправить её в Prism. Нужна клавиша выше, отличная от «Нет»."
+  },
+  "none": {
+    "message": "Нет"
+  },
+  "captureFileTypes": {
+    "message": "Типы файлов для захвата"
+  },
+  "captureFileTypesHint": {
+    "message": "Расширения через пробел. Можно использовать подстановочные знаки (например, $value1$).",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "captureMimeTypes": {
+    "message": "MIME-типы для захвата"
+  },
+  "captureMimeTypesHint": {
+    "message": "По одному в строке. Записи, оканчивающиеся на $value1$, $value2$ или $value3$, считаются префиксами.",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      },
+      "value2": {
+        "content": "$2"
+      },
+      "value3": {
+        "content": "$3"
+      }
+    }
+  },
+  "minSize": {
+    "message": "Минимальный размер (КБ)"
+  },
+  "minSizeHint": {
+    "message": "Меньшие загрузки (если размер известен) остаются в браузере. 0 = без ограничения."
+  },
+  "excludeSites": {
+    "message": "Никогда не захватывать на этих сайтах"
+  },
+  "excludeSitesHint": {
+    "message": "По одному в строке: $value1$, $value2$ или $value3$.",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      },
+      "value2": {
+        "content": "$2"
+      },
+      "value3": {
+        "content": "$3"
+      }
+    }
+  },
+  "videoSites": {
+    "message": "Сайты, которые разрешает Prism (выбор качества)"
+  },
+  "videoSitesHint": {
+    "message": "На этих сайтах кнопка видео запрашивает у приложения доступные форматы."
+  },
+  "resetDefaults": {
+    "message": "Сбросить значения по умолчанию"
+  },
+  "save": {
+    "message": "Сохранить"
+  },
+  "localOverridesApp": {
+    "message": "Настройки следуют за приложением Prism$value1$. Сохранение здесь заменит их локально.",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "usingLocalSettings": {
+    "message": "Используются локальные настройки. «Синхронизировать из Prism» вернёт настройки приложения."
+  },
+  "saved": {
+    "message": "Сохранено."
+  },
+  "couldNotSave": {
+    "message": "Не удалось сохранить."
+  },
+  "defaultsRestored": {
+    "message": "Значения по умолчанию восстановлены — нажмите «Сохранить», чтобы оставить их."
+  },
+  "askingPrism": {
+    "message": "Запрашиваем Prism…"
+  },
+  "settingsSynced": {
+    "message": "Настройки синхронизированы из Prism."
+  },
+  "syncFailed": {
+    "message": "Не удалось связаться с Prism: $value1$. Приложение запущено?",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "noAnswer": {
+    "message": "нет ответа"
+  },
+  "downloadWithPrism": {
+    "message": "Скачать через Prism"
+  },
+  "downloadSelectionWithPrism": {
+    "message": "Скачать выделенные ссылки через Prism"
+  },
+  "downloadAllLinksWithPrism": {
+    "message": "Скачать все ссылки через Prism"
+  },
+  "downloadAllImagesWithPrism": {
+    "message": "Скачать все изображения через Prism"
+  },
+  "downloadAllVideosWithPrism": {
+    "message": "Скачать все видео через Prism"
+  },
+  "downloadThisVideo": {
+    "message": "Скачать это видео через Prism"
+  },
+  "hidePrismForVideo": {
+    "message": "Скрыть Prism для этого видео"
+  },
+  "hidePrismUntilReload": {
+    "message": "Скрыть Prism для этого видео до перезагрузки страницы"
+  },
+  "findingQualities": {
+    "message": "Ищем качества…"
+  },
+  "bestQuality": {
+    "message": "Лучшее качество"
+  },
+  "downloadBeforeList": {
+    "message": "Скачать сразу, не дожидаясь списка"
+  },
+  "detected": {
+    "message": "Обнаружено"
+  },
+  "overlayRestarting": {
+    "message": "Расширение Prism перезапускается — попробуйте через мгновение."
+  },
+  "thisVideo": {
+    "message": "Это видео"
+  },
+  "video": {
+    "message": "Видео"
+  },
+  "audioOnly": {
+    "message": "Только звук"
+  },
+  "audio": {
+    "message": "Аудио"
+  },
+  "stream": {
+    "message": "Поток"
+  },
+  "otherStreams": {
+    "message": "Другие потоки на этой странице"
+  },
+  "streamsOnPage": {
+    "message": "Потоки на этой странице"
+  },
+  "noStreams": {
+    "message": "Скачиваемый поток пока не найден — начните воспроизведение и попробуйте ещё раз."
+  },
+  "sending": {
+    "message": "Отправка…"
+  },
+  "prismUnavailable": {
+    "message": "Prism недоступен"
+  },
+  "failed": {
+    "message": "Сбой"
+  },
+  "couldNotReachPrism": {
+    "message": "Не удалось связаться с Prism"
+  },
+  "badgeUnreachable": {
+    "message": "недоступен"
+  },
+  "badgeMissing": {
+    "message": "интеграция с браузером не установлена"
+  },
+  "downloadKept": {
+    "message": "загрузка оставлена в браузере ($value1$)",
+    "placeholders": {
+      "value1": {
+        "content": "$1"
+      }
+    }
+  },
+  "videoIntegrationMissing": {
+    "message": "Интеграция с браузером не установлена — откройте Prism › Настройки › Интеграция с браузером."
+  },
+  "videoPrismNotRunning": {
+    "message": "Prism не запущен — показываем потоки, найденные на этой странице."
+  },
+  "videoProbeTimeout": {
+    "message": "Prism слишком долго читал эту страницу — показываем потоки, найденные на этой странице."
+  },
+  "videoCookiesFailed": {
+    "message": "Prism не смог прочитать cookies браузера (Настройки › Видео и потоки › Cookies из браузера) — показываем потоки, найденные на этой странице."
+  },
+  "videoLoginRequired": {
+    "message": "Это видео требует входа в аккаунт: войдите на сайт в этом браузере и попробуйте ещё раз."
+  },
+  "videoFormatsFailed": {
+    "message": "Prism не смог получить форматы этого видео — показываем потоки, найденные на этой странице (некоторые могут быть только видео или только звук)."
+  },
+  "videoSiteExcluded": {
+    "message": "Prism отключён на этом сайте (Никогда не захватывать на этих сайтах)."
+  },
+  "videoNoFormats": {
+    "message": "Prism не нашёл скачиваемых форматов на этой странице."
+  },
+  "videoDeclined": {
+    "message": "Prism отклонил это видео"
+  },
+  "mediaGone": {
+    "message": "медиа больше нет (страница сменилась?)"
+  },
+  "clearMedia": {
+    "message": "Очистить"
+  },
+  "clearMediaHint": {
+    "message": "Очистить список. Медиа, которое страница воспроизведёт дальше, появится снова."
+  },
+  "quality": {
+    "message": "Качество"
+  }
+}
