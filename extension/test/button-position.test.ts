@@ -1,135 +1,146 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ABOVE_GAP,
   EDGE_MARGIN,
+  MAX_SITES,
+  areaOn,
   clampToViewport,
-  effectiveOffset,
-  hostOfUrl,
-  isRemembered,
-  normalizeOffset,
-  normalizePositions,
-  offsetToKeepOnEnable,
-  offsetFromPlacement,
-  placementFromOffset,
-  sameOffset,
+  normalizeSpots,
+  placeAt,
+  sameSpot,
   siteHost,
-  withOffset,
-  withRemember,
+  spotAt,
+  spotFor,
+  withSpot,
   withoutSites,
 } from '../src/shared/button-position';
 
-describe('saved positions', () => {
-  it('validates stored data and drops entries that hold nothing', () => {
-    const map = normalizePositions({
-      'Example.COM': { remember: true, offset: { dx: -10.4, dy: 20.6 } },
-      'off.test': { remember: false, offset: { dx: 1, dy: 2 } },
-      'empty.test': { remember: false },
-      'bad.test': { remember: true, offset: { dx: 'x', dy: 1 } },
-      '__proto__': { remember: true },
-      'huge.test': { remember: true, offset: { dx: 1e9, dy: 0 } },
-    });
-    expect(map['example.com']).toEqual({ remember: true, offset: { dx: -10, dy: 21 } });
-    expect(map['off.test']).toEqual({ remember: false, offset: { dx: 1, dy: 2 } });
-    expect(map['bad.test']).toEqual({ remember: true });
-    expect(map['huge.test']).toEqual({ remember: true });
-    expect(Object.keys(map).sort()).toEqual(['bad.test', 'example.com', 'huge.test', 'off.test']);
-    expect(normalizePositions(null)).toEqual({});
-    expect(normalizePositions('x')).toEqual({});
+// "Let me move the video button" (#366, PR by tousifnehal), adapted: off by default, a place kept
+// per site, bounded, and the button always stays on its video.
+
+const W = 120;
+const H = 32;
+const video = { left: 100, top: 200, right: 900, bottom: 650 };
+
+describe('where a moved button may go', () => {
+  it('over its video or just above it, never beside it', () => {
+    expect(areaOn(video, W, H)).toEqual({ minX: 100, maxX: 780, minY: 200 - H - ABOVE_GAP, maxY: 618 });
+    // A video narrower than the button: the button's right edge on the video's.
+    const narrow = areaOn({ left: 10, top: 10, right: 60, bottom: 20 }, W, H);
+    expect(narrow.minX).toBe(narrow.maxX);
+    expect(narrow.maxY).toBeGreaterThanOrEqual(narrow.minY);
   });
 
-  it('applies a stored offset only while "remember" is on for that host', () => {
-    const map = normalizePositions({ 'a.test': { remember: true, offset: { dx: -5, dy: 7 } }, 'b.test': { remember: false, offset: { dx: 1, dy: 1 } } });
-    expect(effectiveOffset(map, 'a.test')).toEqual({ dx: -5, dy: 7 });
-    expect(effectiveOffset(map, 'b.test')).toBeNull();
-    expect(effectiveOffset(map, 'c.test')).toBeNull();
-    expect(effectiveOffset(map, 'constructor')).toBeNull();
-    expect(effectiveOffset(map, '__proto__')).toBeNull();
+  it('keeps its distance from the nearer side and edge', () => {
+    const area = areaOn(video, W, H);
+    // Moved 100 px left of the usual top-right place (YouTube's own icons are there).
+    const offIcons = spotAt(680, area.minY, area);
+    expect(offIcons).toEqual({ fromRight: true, x: 100, fromBottom: false, y: 0 });
+    // Bottom-left corner.
+    const corner = spotAt(100, 618, area);
+    expect(corner).toEqual({ fromRight: false, x: 0, fromBottom: true, y: 0 });
+    // Round trip.
+    expect(placeAt(offIcons, area)).toEqual({ x: 680, y: area.minY });
+    expect(placeAt(corner, area)).toEqual({ x: 100, y: 618 });
   });
 
-  it('saves a drag only for a remembered site', () => {
-    const off = withRemember({}, 'a.test', false);
-    expect(withOffset(off, 'a.test', { dx: 1, dy: 2 })).toBe(off);
-    const on = withRemember({}, 'a.test', true);
-    expect(on).toEqual({ 'a.test': { remember: true } });
-    expect(withOffset(on, 'a.test', { dx: 3, dy: 4 })).toEqual({ 'a.test': { remember: true, offset: { dx: 3, dy: 4 } } });
-    expect(withOffset(on, 'b.test', { dx: 3, dy: 4 })).toBe(on);
+  it('stays in the same corner when the player changes size (theater mode, a smaller embed)', () => {
+    const offIcons = spotAt(680, 200 - H - ABOVE_GAP, areaOn(video, W, H));
+    const corner = spotAt(100, 618, areaOn(video, W, H));
+    const theater = areaOn({ left: 0, top: 56, right: 1600, bottom: 956 }, W, H);
+    expect(placeAt(offIcons, theater)).toEqual({ x: 1600 - W - 100, y: theater.minY });
+    expect(placeAt(corner, theater)).toEqual({ x: 0, y: 956 - H });
+    // A player smaller than the distance: the button stays on it.
+    const small = areaOn({ left: 300, top: 300, right: 460, bottom: 390 }, W, H);
+    const p = placeAt(offIcons, small);
+    expect(p.x).toBeGreaterThanOrEqual(small.minX);
+    expect(p.x).toBeLessThanOrEqual(small.maxX);
   });
 
-  it('switching off keeps the stored offset but ignores it; with none stored the entry disappears', () => {
-    const saved = withOffset(withRemember({}, 'a.test', true), 'a.test', { dx: 3, dy: 4 });
-    const off = withRemember(saved, 'a.test', false);
-    expect(off['a.test']).toEqual({ remember: false, offset: { dx: 3, dy: 4 } });
-    expect(effectiveOffset(off, 'a.test')).toBeNull();
-    expect(withRemember(off, 'a.test', true)['a.test']).toEqual({ remember: true, offset: { dx: 3, dy: 4 } });
-    expect(withRemember(withRemember({}, 'b.test', true), 'b.test', false)).toEqual({});
+  it('pulls a drag beyond the video back onto it', () => {
+    const area = areaOn(video, W, H);
+    expect(placeAt(spotAt(-500, 5000, area), area)).toEqual({ x: 100, y: 618 });
+    expect(placeAt(spotAt(5000, -500, area), area)).toEqual({ x: 780, y: area.minY });
   });
 
-  it('removes only the chosen sites', () => {
-    const map = normalizePositions({ 'a.test': { remember: true, offset: { dx: 1, dy: 1 } }, 'b.test': { remember: true, offset: { dx: 2, dy: 2 } }, 'c.test': { remember: false, offset: { dx: 3, dy: 3 } } });
-    const next = withoutSites(map, new Set(['a.test', 'c.test']));
-    expect(Object.keys(next)).toEqual(['b.test']);
-    expect(Object.keys(map)).toHaveLength(3);
-  });
-});
-
-describe('switching "remember" on after the button was moved', () => {
-  const moved = { dx: -30, dy: 12 };
-  const on = withRemember({}, 'a.test', true);
-  it('keeps the position the button already has', () => {
-    expect(offsetToKeepOnEnable(false, on, 'a.test', moved)).toEqual(moved);
-  });
-  it('keeps nothing when it was on already, is still off, or the button was never moved', () => {
-    expect(offsetToKeepOnEnable(true, on, 'a.test', moved)).toBeNull();
-    expect(offsetToKeepOnEnable(false, withRemember({}, 'a.test', false), 'a.test', moved)).toBeNull();
-    expect(offsetToKeepOnEnable(false, on, 'a.test', null)).toBeNull();
-    expect(offsetToKeepOnEnable(false, on, 'b.test', moved)).toBeNull();
-  });
-  it('replaces an older stored position, and the stored one wins only if nothing was moved', () => {
-    const old = withOffset(on, 'a.test', { dx: 1, dy: 1 });
-    expect(offsetToKeepOnEnable(false, old, 'a.test', moved)).toEqual(moved);
-    expect(offsetToKeepOnEnable(false, old, 'a.test', null)).toBeNull();
-    expect(isRemembered(old, 'a.test')).toBe(true);
-  });
-});
-
-describe('site keys', () => {
-  it('uses the top-level host inside an embedded frame, the own host otherwise', () => {
-    expect(siteHost({ hostname: 'www.youtube-nocookie.com', ancestorOrigins: ['https://a.test', 'https://News.Example.com'] })).toBe('news.example.com');
-    expect(siteHost({ hostname: 'Example.com', ancestorOrigins: [] })).toBe('example.com');
-    expect(siteHost({ hostname: 'example.com' })).toBe('example.com');
-    expect(siteHost({ hostname: 'inner.test', ancestorOrigins: ['null'] })).toBe('inner.test');
-  });
-  it('reads the host of http(s) pages only', () => {
-    expect(hostOfUrl('https://WWW.YouTube.com/watch?v=1')).toBe('www.youtube.com');
-    expect(hostOfUrl('chrome://extensions')).toBeUndefined();
-    expect(hostOfUrl('file:///a.html')).toBeUndefined();
-    expect(hostOfUrl(undefined)).toBeUndefined();
-  });
-});
-
-describe('placement', () => {
-  const video = { right: 800, top: 100 };
-  it('round-trips an offset relative to the video corner, whatever the button width', () => {
-    const o = offsetFromPlacement(500, 140, 120, video);
-    expect(o).toEqual({ dx: -180, dy: 40 });
-    expect(placementFromOffset(o, 120, video)).toEqual({ x: 500, y: 140 });
-    // A narrower (compact) button keeps its right edge where it was.
-    expect(placementFromOffset(o, 34, video)).toEqual({ x: 586, y: 140 });
-  });
-  it('follows the video when it moves or resizes', () => {
-    const o = { dx: -50, dy: 10 };
-    expect(placementFromOffset(o, 100, { right: 700, top: 20 })).toEqual({ x: 550, y: 30 });
-    expect(placementFromOffset(o, 100, { right: 1200, top: 300 })).toEqual({ x: 1050, y: 310 });
-  });
-  it('keeps the button inside the viewport, even in a tiny one', () => {
+  it('keeps the button inside the viewport, even a tiny one', () => {
     expect(clampToViewport(-50, -50, 100, 34, 800, 600)).toEqual({ x: EDGE_MARGIN, y: EDGE_MARGIN });
     expect(clampToViewport(5000, 5000, 100, 34, 800, 600)).toEqual({ x: 800 - 100 - EDGE_MARGIN, y: 600 - 34 - EDGE_MARGIN });
     expect(clampToViewport(300, 200, 100, 34, 800, 600)).toEqual({ x: 300, y: 200 });
     expect(clampToViewport(300, 200, 400, 34, 260, 20)).toEqual({ x: EDGE_MARGIN, y: EDGE_MARGIN });
   });
-  it('compares offsets', () => {
-    expect(sameOffset(null, null)).toBe(true);
-    expect(sameOffset({ dx: 1, dy: 2 }, { dx: 1, dy: 2 })).toBe(true);
-    expect(sameOffset({ dx: 1, dy: 2 }, null)).toBe(false);
-    expect(normalizeOffset({ dx: NaN, dy: 1 })).toBeUndefined();
+
+  it('compares places', () => {
+    const a = { fromRight: true, x: 1, fromBottom: false, y: 2 };
+    expect(sameSpot(null, null)).toBe(true);
+    expect(sameSpot(a, { ...a })).toBe(true);
+    expect(sameSpot(a, { ...a, fromBottom: true })).toBe(false);
+    expect(sameSpot(a, null)).toBe(false);
+  });
+});
+
+describe('saved places', () => {
+  const spot = { fromRight: true, x: 100, fromBottom: false, y: 0 };
+
+  it('accepts only sound entries for real host names', () => {
+    const map = normalizeSpots({
+      'WWW.YouTube.com': { ...spot, at: 5 },
+      '[::1]': { ...spot, at: 1 },
+      'bad.test': { fromRight: 'yes', x: 1, fromBottom: false, y: 0 },
+      'far.test': { ...spot, x: 1e9 },
+      'negative.test': { ...spot, y: -3 },
+      'nan.test': { ...spot, x: NaN },
+      '__proto__': { ...spot },
+      'constructor': { ...spot },
+      'a b.test': { ...spot },
+    });
+    expect(Object.keys(map).sort()).toEqual(['[::1]', 'constructor', 'www.youtube.com']);
+    expect(map['www.youtube.com']).toEqual({ ...spot, at: 5 });
+    expect(normalizeSpots(null)).toEqual({});
+    expect(normalizeSpots('x')).toEqual({});
+    expect(normalizeSpots([spot])).toEqual({});
+  });
+
+  it('gives the place of a site only for its own entry', () => {
+    const map = normalizeSpots({ 'a.test': { ...spot, at: 1 } });
+    expect(spotFor(map, 'a.test')).toEqual(spot);
+    expect(spotFor(map, 'b.test')).toBeNull();
+    expect(spotFor(map, 'toString')).toBeNull();
+    expect(spotFor(map, '__proto__')).toBeNull();
+  });
+
+  it('remembers at most MAX_SITES sites, dropping the one moved longest ago', () => {
+    let map = {};
+    for (let i = 0; i < MAX_SITES; i++) map = withSpot(map, `site${i}.test`, spot, 1000 + i);
+    expect(Object.keys(map)).toHaveLength(MAX_SITES);
+    // Moving the button on the oldest site again makes it the newest.
+    map = withSpot(map, 'site0.test', { ...spot, x: 7 }, 5000);
+    map = withSpot(map, 'new.test', spot, 6000);
+    expect(Object.keys(map)).toHaveLength(MAX_SITES);
+    expect(spotFor(map, 'site1.test')).toBeNull();
+    expect(spotFor(map, 'site0.test')).toEqual({ ...spot, x: 7 });
+    expect(spotFor(map, 'new.test')).toEqual(spot);
+    // Damaged storage with too many entries is cut down when read.
+    const many = Object.fromEntries(Array.from({ length: MAX_SITES + 30 }, (_, i) => [`s${i}.test`, { ...spot, at: i }]));
+    const read = normalizeSpots(many);
+    expect(Object.keys(read)).toHaveLength(MAX_SITES);
+    expect(spotFor(read, 's0.test')).toBeNull();
+    expect(spotFor(read, `s${MAX_SITES + 29}.test`)).toEqual(spot);
+  });
+
+  it('removes only the chosen sites, and refuses a page-made host name', () => {
+    const map = normalizeSpots({ 'a.test': { ...spot, at: 1 }, 'b.test': { ...spot, at: 2 }, 'c.test': { ...spot, at: 3 } });
+    expect(Object.keys(withoutSites(map, new Set(['a.test', 'c.test'])))).toEqual(['b.test']);
+    expect(Object.keys(map)).toHaveLength(3);
+    expect(withSpot(map, '__proto__', spot, 9)).toBe(map);
+  });
+});
+
+describe('the site a frame belongs to', () => {
+  it('is the top-level page inside an embedded player, else its own host', () => {
+    expect(siteHost({ hostname: 'www.youtube-nocookie.com', ancestorOrigins: ['https://a.test', 'https://News.Example.com'] })).toBe('news.example.com');
+    expect(siteHost({ hostname: 'Example.com', ancestorOrigins: [] })).toBe('example.com');
+    expect(siteHost({ hostname: 'example.com' })).toBe('example.com');
+    expect(siteHost({ hostname: 'inner.test', ancestorOrigins: ['null'] })).toBe('inner.test');
   });
 });

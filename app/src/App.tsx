@@ -5,11 +5,12 @@ import { MenuHost } from "./components/MenuHost";
 import { ToastHost } from "./components/ToastHost";
 import { TooltipHost } from "./components/TooltipHost";
 import { useGlassPointer } from "./components/GlassLens";
-import { setLanguage, t } from "./lib/i18n";
+import { setCalendar, setLanguage, t } from "./lib/i18n";
 import { applyPreviewParams } from "./lib/previewParams";
 import { type Route, parseRoute, routeKey } from "./lib/route";
 import { actions, patchSettings } from "./lib/actions";
 import { api, onCoreEvent, webMode } from "./lib/api";
+import { watchAsleep } from "./lib/asleep";
 import { useApp } from "./lib/store";
 import { attempt, toast } from "./lib/ui";
 import { stepScale } from "./lib/zoom";
@@ -30,6 +31,7 @@ const VideoWindow = preloadable(() => import("./windows/VideoWindow"));
 const TorrentWindow = preloadable(() => import("./windows/TorrentWindow"));
 const ModelWindow = preloadable(() => import("./windows/ModelWindow"));
 const ToolsWindow = preloadable(() => import("./windows/ToolsWindow"));
+const SendWindow = preloadable(() => import("./windows/SendWindow"));
 const CompleteWindow = preloadable(() => import("./windows/CompleteWindow"));
 const DetailsWindow = preloadable(() => import("./windows/DetailsWindow"));
 const MiniWindow = preloadable(() => import("./windows/MiniWindow"));
@@ -55,6 +57,8 @@ function View({ route }: { route: Route }) {
       return <ModelWindow source={route.source} />;
     case "tools":
       return <ToolsWindow request={route.request} />;
+    case "send":
+      return <SendWindow route={{ paths: route.paths }} />;
     case "complete":
       return <CompleteWindow id={route.id} />;
     case "details":
@@ -99,15 +103,17 @@ export function App() {
   useEffect(() => {
     const selected = { main: MainWindow, capture: CaptureWindow, addurl: AddUrlWindow,
       batch: BatchWindow, video: VideoWindow, torrent: TorrentWindow, model: ModelWindow,
-      tools: ToolsWindow, complete: CompleteWindow, details: DetailsWindow,
+      tools: ToolsWindow, send: SendWindow, complete: CompleteWindow, details: DetailsWindow,
       progress: DetailsWindow, torrentfiles: TorrentWindow, mini: MiniWindow, dropzone: DropzoneWindow }[route.name];
     // React's lazy boundary handles import failures when the view is rendered.
     void selected.preload().catch(() => {});
   }, [route.name]);
   const ready = useApp((s) => s.ready);
-  const reduced = useApp((s) => s.settings?.appearance.motion);
-  // Set before the views render; changing the language remounts them in the new one.
+  // Lightweight mode (#396) reduces motion too.
+  const reduced = useApp((s) => (s.settings?.appearance.lightweight ? "reduced" : s.settings?.appearance.motion));
+  // Set before the views render; changing the language or calendar remounts them in the new one.
   const lang = setLanguage(useApp((s) => s.settings?.general.language));
+  const cal = setCalendar(useApp((s) => s.settings?.general.calendar));
   useZoomKeys();
   useCoreNotifications();
   useGlassPointer();
@@ -115,6 +121,7 @@ export function App() {
   useEffect(() => {
     const on = () => setRoute(parseRoute(location.hash));
     window.addEventListener("hashchange", on);
+    watchAsleep();
     void attempt(useApp.getState().init(), t("Prism could not start")).then(applyPreviewParams);
     return () => window.removeEventListener("hashchange", on);
   }, []);
@@ -132,7 +139,7 @@ export function App() {
     <MotionConfig reducedMotion={reduced === "reduced" ? "always" : reduced === "full" ? "never" : "user"}>
       {ready ? (
         <Suspense fallback={<StartupFrame />}>
-          <View key={`${lang}:${routeKey(route)}`} route={route} />
+          <View key={`${lang}-${cal}:${routeKey(route)}`} route={route} />
         </Suspense>
       ) : <StartupFrame />}
       <TooltipHost />

@@ -12,7 +12,7 @@ import { t, tr } from "../lib/i18n";
 import { categoryIcon, displayName } from "../lib/present";
 import { Ring } from "../lib/ring";
 import { type AppState, counts, useApp, type View } from "../lib/store";
-import { openTools, selectedMediaPaths } from "../lib/tools";
+import { openSend, openTools, selectedFilePaths, selectedMediaPaths } from "../lib/tools";
 import { type MenuEntry, attempt, useUi } from "../lib/ui";
 import { openFolderLabel } from "../lib/platform";
 import { hasNativeControls } from "../lib/win";
@@ -67,21 +67,33 @@ export const SIDEBAR_SECTIONS = [
   ["grabber", "Grabber", "grabber"],
 ] as const;
 
+/** WebView2 (Windows) and the browser preview: Chromium. WebKit (macOS, Linux) is left out: its
+ *  View Transitions are new, and the toggle there stays instant. */
+const CHROMIUM = typeof navigator !== "undefined" && /Chrome\//.test(navigator.userAgent);
+
+/**
+ * Collapses or expands the sidebar, with the downloads pane following its edge over a moment
+ * (PR #379). The View Transitions API animates snapshots, so the glass and the long list change
+ * their layout once, not every frame. Instant with reduced motion (Prism's setting, the system's
+ * or lightweight mode: the root's `reduce-motion` class has them all), on WebKit, and where the
+ * API is missing. The panels get their transition names only for the moment it runs.
+ */
 function toggleSidebar() {
   const toggle = () => {
     const ui = useUi.getState();
     ui.setSidebarCollapsed(!ui.sidebarCollapsed);
   };
-  if (
-    !document.startViewTransition ||
-    document.documentElement.classList.contains("reduce-motion") ||
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  ) {
+  const root = document.documentElement;
+  if (!CHROMIUM || !document.startViewTransition || root.classList.contains("reduce-motion")) {
     toggle();
     return;
   }
+  root.classList.add("sidebar-moving");
   // Commit both panels before the webview captures the new layout.
-  document.startViewTransition(() => flushSync(toggle));
+  const transition = document.startViewTransition(() => flushSync(toggle));
+  // A transition skipped (a quick second click) rejects these; the toggle happened all the same.
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {}).finally(() => root.classList.remove("sidebar-moving"));
 }
 
 export function Sidebar() {
@@ -216,6 +228,11 @@ export function Sidebar() {
         {!hidden.has("tools") && (
           <>
             <Section title={t("Tools")} />
+            <button type="button" className="side-item" title={t("Send files and text to devices nearby")} aria-label={rail ? t("Prism Send") : undefined} data-tip={rail ? t("Prism Send") : undefined} onClick={() => openSend(selectedFilePaths())}>
+              <Icon name="send" size={16} />
+              <span className="side-item__label">{t("Prism Send")}</span>
+              <span className="badge badge--accent side-beta">{t("Beta")}</span>
+            </button>
             <ToolItem icon="convert" label={t("Convert")} tab="convert" />
             <ToolItem icon="shrink" label={t("Make smaller")} tab="shrink" />
             <button type="button" className="side-item" title={t("Download a model from Hugging Face")} aria-label={rail ? t("AI models") : undefined} data-tip={rail ? t("AI models") : undefined} onClick={() => void attempt(api.openWindow("model"))}>

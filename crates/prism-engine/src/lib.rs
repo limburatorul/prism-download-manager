@@ -40,6 +40,7 @@ mod job;
 mod limiter;
 mod media;
 mod net;
+mod parts;
 mod progress;
 mod request;
 mod resume;
@@ -56,11 +57,13 @@ pub use config::EngineConfig;
 pub use engine::Engine;
 pub use error::EngineError;
 pub use hostlimits::HostLimit;
+pub use http::one_request_only;
 pub use http::remote::{RemoteFile, RemoteStream};
 pub use job::DownloadHandle;
 pub use limiter::{MAX_ACQUIRE, RateLimiter};
-pub use media::{ManifestTry, VariantInfo, list_variants, try_manifest};
 pub use net::{NetworkAddress, NetworkInterface, NetworkKind, NetworkView, list_interfaces};
+pub use media::{FindFfmpeg, ManifestTry, VariantInfo, list_variants, try_manifest};
+pub use parts::remove_part_file;
 pub use progress::{
     Attempt, Completed, DownloadEvent, DownloadState, ProbeInfo, ProgressSnapshot, SegmentStatus,
     SegmentView, TryReport,

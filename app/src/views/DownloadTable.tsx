@@ -11,15 +11,17 @@ import { type ColumnDef, type ColumnKey, fitColumns, gridTemplate, minRowWidth, 
 import { formatBytes, formatDate, formatDuration, formatSpeed, hostOf } from "../lib/format";
 import { buildRows, type ListRow, rowItems, rowSelected, rowSelection } from "../lib/groups";
 import { t } from "../lib/i18n";
-import { bytesLine, canPause, canResume, displayName, formatPct, metaLine, progressOf, statusLook, statusView } from "../lib/present";
+import { bytesLine, canPause, canResume, displayName, formatPct, metaLine, progressOf, queueDistance, statusLook, statusView } from "../lib/present";
 import { shortcutKey } from "../lib/platform";
 import { clickSelect, dragSelect, type MoveKey, moveSelect, type SelectionState } from "../lib/selection";
 import { api, webMode } from "../lib/api";
+import { archiveNote, archiveStatus, extractProblem } from "../lib/archive";
 import { type AppState, useApp, useCategoriesShown } from "../lib/store";
 import type { CustomGroup, Status } from "../lib/types";
 import { attempt, useUi } from "../lib/ui";
 import { EmptyState } from "./EmptyState";
 import { groupMenu, itemMenu } from "./itemMenu";
+import { columnMenu } from "./TitleRow";
 import { useVisibleIds } from "./useListing";
 import { showInFolderLabel } from "../lib/platform";
 
@@ -51,6 +53,24 @@ export function DownloadTable() {
   const rowByKey = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows]);
   const visible = useApp((s) => s.settings?.appearance.visibleColumns);
   const density = useApp((s) => s.settings?.appearance.density ?? "comfortable");
+  const canReorder = useApp((s) => s.view.kind === "queue" && s.sort.key === "added");
+  const [rowDrag, setRowDrag] = useState<{ from: string; over: string } | null>(null);
+  // The same functions every time: the rows only render again when something of theirs changes.
+  const reorder = useMemo<RowReorder>(
+    () => ({
+      start: (id) => setRowDrag({ from: id, over: id }),
+      over: (id) => setRowDrag((cur) => (cur && cur.over !== id ? { ...cur, over: id } : cur)),
+      drop: (from, to) => {
+        const st = useApp.getState();
+        const delta = queueDistance(Object.values(st.items), from, to);
+        if (delta) actions.moveInQueue([from], delta);
+        setRowDrag(null);
+      },
+      end: () => setRowDrag(null),
+    }),
+    [],
+  );
+  const draggedAt = rowDrag ? keys.indexOf(rowDrag.from) : -1;
   const widths = useUi((s) => s.widths);
   const selection = useApp((s) => s.selection);
   // The row the keyboard is on: a group's row stands for all of its downloads, so the selection
@@ -121,6 +141,11 @@ export function DownloadTable() {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const st = useApp.getState();
+    if (canReorder && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && st.selection.length) {
+      e.preventDefault();
+      actions.moveInQueue(st.selection, e.key === "ArrowUp" ? -1 : 1);
+      return;
+    }
     const moves: Record<string, MoveKey> = { ArrowUp: "up", ArrowDown: "down", Home: "home", End: "end", PageUp: "pageUp", PageDown: "pageDown" };
     const move = moves[e.key];
     if (move) {
@@ -272,7 +297,21 @@ export function DownloadTable() {
               onMouseDown: onRowMouseDown,
               onContextMenu,
             };
-            return row.kind === "group" ? <GroupRow key={row.key} row={row} {...common} /> : <Row key={row.key} id={row.id} member={!!row.group} {...common} />;
+            if (row.kind === "group") return <GroupRow key={row.key} row={row} {...common} />;
+            const id = row.id;
+            // A row inside a group isn't dragged: its place is its group's.
+            const canDrag = canReorder && !row.group;
+            return (
+              <Row
+                key={row.key}
+                id={id}
+                member={!!row.group}
+                {...common}
+                reorder={canDrag ? reorder : undefined}
+                dragging={rowDrag?.from === id}
+                dropPos={canDrag && rowDrag && rowDrag.over === id && rowDrag.from !== id ? (draggedAt < v.index ? "after" : "before") : null}
+              />
+            );
           })}
         </div>
         {!ids.length && <EmptyState />}
@@ -352,7 +391,14 @@ function Header({ cols, ids }: { cols: ColumnDef[]; ids: string[] }) {
     window.addEventListener("pointercancel", up);
   };
   return (
-    <div className="thead cols" role="row">
+    <div
+      className="thead cols"
+      role="row"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        openMenuAt({ x: e.clientX, y: e.clientY }, columnMenu());
+      }}
+    >
       {/* Selects (or unselects) everything the list shows, like Ctrl+A (#227). */}
       <div role="columnheader" aria-label={t("Selection")} className={`chk chk--all${picked ? " chk--some" : ""}`} onMouseDown={(e) => e.stopPropagation()}>
         {ids.length > 0 && (
@@ -388,6 +434,14 @@ function Header({ cols, ids }: { cols: ColumnDef[]; ids: string[] }) {
   );
 }
 
+/** Dragging a row of a queue to another place in it. */
+interface RowReorder {
+  start: (id: string) => void;
+  over: (id: string) => void;
+  drop: (from: string, to: string) => void;
+  end: () => void;
+}
+
 interface RowBaseProps {
   index: number;
   top: number;
@@ -404,6 +458,9 @@ interface RowProps extends RowBaseProps {
   id: string;
   /** Shown under its group's row, a step in. */
   member?: boolean;
+  reorder?: RowReorder;
+  dragging?: boolean;
+  dropPos?: "before" | "after" | null;
 }
 
 // A finished file drags out of the list by its icon (#245), into a chat, an e-mail, a folder or
@@ -438,7 +495,21 @@ function dragOutProps(id: string) {
   };
 }
 
-const Row = memo(function Row({ id, member, index, top, cols, selected, fresh, compact, onMouseDown, onContextMenu }: RowProps) {
+const Row = memo(function Row({
+  id,
+  member,
+  index,
+  top,
+  cols,
+  selected,
+  fresh,
+  compact,
+  reorder,
+  dragging,
+  dropPos,
+  onMouseDown,
+  onContextMenu,
+}: RowProps) {
   const item = useApp((s) => s.items[id]);
   const progress = useApp((s) => s.progress[id]);
   const categories = useApp((s) => s.categories);
@@ -452,7 +523,10 @@ const Row = memo(function Row({ id, member, index, top, cols, selected, fresh, c
   const live = status === "downloading";
   // Finished, but the file is no longer where it was saved (#225): a quiet word under the name
   // (a dot on the file's icon in compact rows); the status stays Completed.
-  const missing = gone && status === "completed";
+  // What became of a finished archive (#339): a word under the name, as for a missing file.
+  const note = status === "completed" ? archiveNote(item) : null;
+  const archiveWord = archiveStatus(note);
+  const missing = gone && status === "completed" && !note?.deleted;
   const dragOut = CAN_DRAG_OUT && status === "completed" && !gone;
 
   const cell = (c: ColumnDef) => {
@@ -460,6 +534,23 @@ const Row = memo(function Row({ id, member, index, top, cols, selected, fresh, c
       case "name":
         return (
           <div className="namecell" key="name">
+            {reorder && (
+              <span
+                className="row__dh"
+                draggable
+                onMouseDown={(e) => e.stopPropagation()}
+                onDoubleClick={(e) => e.stopPropagation()}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/x-prism-row", id);
+                  reorder.start(id);
+                }}
+                onDragEnd={reorder.end}
+                aria-hidden="true"
+              >
+                <Icon name="drag-handle" size={14} />
+              </span>
+            )}
             <span
               className={`row-lead${missing && compact ? " row-lead--missing" : ""}${dragOut ? " is-draggable" : ""}`}
               data-tip={missing && compact ? t("Moved or deleted since it was downloaded.") : undefined}
@@ -477,6 +568,18 @@ const Row = memo(function Row({ id, member, index, top, cols, selected, fresh, c
                   {missing && (
                     <span className="name__missing" data-tip={t("Moved or deleted since it was downloaded.")}>
                       {t("File missing")}
+                      {" · "}
+                    </span>
+                  )}
+                  {note && archiveWord && (
+                    <span className={`name__archive name__archive--${note.state}`} data-tip={note.state === "extracted" ? note.folder : note.state === "failed" || note.state === "waiting" ? extractProblem(note.state === "waiting" ? "missingParts" : note.reason, note.detail) : undefined}>
+                      {note.state === "needsPassword" ? (
+                        <button type="button" className="link-btn" onMouseDown={(e) => e.stopPropagation()} onClick={() => useUi.getState().openDialog({ kind: "archivePassword", id })}>
+                          {t("Enter password…")}
+                        </button>
+                      ) : (
+                        archiveWord
+                      )}
                       {" · "}
                     </span>
                   )}
@@ -565,7 +668,7 @@ const Row = memo(function Row({ id, member, index, top, cols, selected, fresh, c
 
   return (
     <div
-      className={`row cols${member ? " row--member" : ""}${selected ? " is-selected" : ""}${fresh ? " row--new" : ""}`}
+      className={`row cols${member ? " row--member" : ""}${selected ? " is-selected" : ""}${fresh ? " row--new" : ""}${dragging ? " row--dragging" : ""}${dropPos === "before" ? " row--drop-before" : ""}${dropPos === "after" ? " row--drop-after" : ""}`}
       role="row"
       aria-rowindex={index + 1}
       aria-selected={selected}
@@ -574,6 +677,23 @@ const Row = memo(function Row({ id, member, index, top, cols, selected, fresh, c
       onMouseDown={(e) => onMouseDown(e, id)}
       onDoubleClick={() => actions.activate(id)}
       onContextMenu={(e) => onContextMenu(e, id)}
+      onDragOver={
+        reorder &&
+        ((e) => {
+          if (!e.dataTransfer.types.includes("text/x-prism-row")) return;
+          e.preventDefault();
+          reorder.over(id);
+        })
+      }
+      onDrop={
+        reorder &&
+        ((e) => {
+          if (!e.dataTransfer.types.includes("text/x-prism-row")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          reorder.drop(e.dataTransfer.getData("text/x-prism-row"), id);
+        })
+      }
     >
       {/* The row selects on mouse-down; the checkbox toggles on click. Without stopping the
           mouse-down here a click would select the row and then immediately unselect it. */}

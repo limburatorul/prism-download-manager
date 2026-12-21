@@ -11,7 +11,9 @@ export type Sheet =
   | { kind: "settings"; section?: string }
   | { kind: "scheduler"; queueId?: string }
   | { kind: "grabber"; projectId?: string | null }
-  | { kind: "whatsnew" };
+  | { kind: "whatsnew" }
+  | { kind: "guide" }
+  | { kind: "announcement"; announcement: import("./announcements").Announcement };
 
 export type Dialog =
   | { kind: "category"; category?: Category }
@@ -23,7 +25,9 @@ export type Dialog =
   | { kind: "refreshUrl"; id: string }
   | { kind: "redownload"; ids: string[] }
   /** Put `ids` into a new group of the user's, or rename the group `groupId`. */
-  | { kind: "group"; ids: string[]; groupId?: string };
+  | { kind: "group"; ids: string[]; groupId?: string }
+  | { kind: "archivePassword"; id: string }
+  | { kind: "newQueue"; ids: string[] };
 
 export type MenuEntry =
   | {

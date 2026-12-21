@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setAsleep } from "./asleep";
 import { handleEvent, applyAppearance, useApp } from "./store";
 import type { Bootstrap, DownloadItem, GrabberProject, Progress, Queue, Settings, Status } from "./types";
 import { accentVars } from "./color";
@@ -133,6 +134,7 @@ describe("appearance theme application", () => {
       },
     } as unknown as HTMLElement;
     vi.stubGlobal("document", { documentElement: root });
+    vi.stubGlobal("location", { hash: "" });
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
 
     const makeSettings = (theme: Settings["appearance"]["theme"], glassStyle: Settings["appearance"]["glassStyle"]): Settings =>
@@ -182,6 +184,7 @@ describe("appearance theme application", () => {
       style: { setProperty: vi.fn(), removeProperty: vi.fn() },
     };
     vi.stubGlobal("document", { documentElement: root });
+    vi.stubGlobal("location", { hash: "" });
     vi.stubGlobal("window", {
       ...(native ? { __TAURI_INTERNALS__: {} } : {}),
       matchMedia: () => ({ matches: false }),
@@ -205,5 +208,29 @@ describe("appearance theme application", () => {
 
     expect(classes.has("system-frame")).toBe(false);
     expect(root.dataset).toMatchObject({ theme: "light", glassStyle: "classic" });
+  });
+});
+
+describe("a window that can't be seen (#396)", () => {
+  beforeEach(() => useApp.setState({ items: { a: item("downloading") }, progress: {} }));
+
+  it("keeps the latest progress while asleep and shows it when it's back", () => {
+    setAsleep(true);
+    handleEvent({ type: "progress", payload: [progress(100)] });
+    handleEvent({ type: "progress", payload: [progress(200)] });
+    expect(useApp.getState().progress.a).toBeUndefined();
+    setAsleep(false);
+    expect(useApp.getState().progress.a?.downloaded).toBe(200);
+    handleEvent({ type: "progress", payload: [progress(300)] });
+    expect(useApp.getState().progress.a?.downloaded).toBe(300);
+  });
+
+  it("a download that finished meanwhile stays finished (#41)", () => {
+    setAsleep(true);
+    handleEvent({ type: "progress", payload: [progress(900)] });
+    handleEvent({ type: "itemUpdated", payload: item("completed") });
+    setAsleep(false);
+    expect(useApp.getState().progress.a).toBeUndefined();
+    expect(useApp.getState().items.a.status).toBe("completed");
   });
 });

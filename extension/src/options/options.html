@@ -44,7 +44,7 @@
           </select>
         </section>
         <section class="field toggle">
-          <div><label for="holdToCapture" data-i18n="holdToCapture">Capture only with the key</label><p class="muted small" data-i18n="holdToCaptureHint">The browser downloads as usual; hold the key while clicking a link to send it to Prism. Needs a key above other than None.</p></div>
+          <div><label for="holdToCapture" data-i18n="holdToCapture">Capture only with the key</label><p class="muted small" data-i18n="holdToCaptureHint">The browser downloads as usual; hold the key while clicking a link to send it to Prism. Needs a key other than None chosen above.</p></div>
           <label class="switch"><input type="checkbox" id="holdToCapture" /><span></span></label>
         </section>
         <section class="field">
@@ -90,17 +90,17 @@
         </footer>
       </form>
 
-      <section id="saved-sites" class="glass card" aria-labelledby="saved-sites-title">
-        <div class="field">
-          <label id="saved-sites-title" data-i18n="savedPositions">Saved button positions</label>
-          <p class="muted small" data-i18n="savedPositionsHint">Sites where Prism remembers where you moved the video button.</p>
+      <section id="button-card" class="glass card">
+        <section class="field toggle">
+          <div><label for="movableButton" data-i18n="movableButton">Let me move the video button</label><p class="muted small" data-i18n="movableButtonHint">Drag the button to where it doesn't cover the player's own controls. Prism remembers the place for each site.</p></div>
+          <label class="switch"><input type="checkbox" id="movableButton" /><span></span></label>
+        </section>
+        <section class="field" id="saved-sites" hidden>
+          <label data-i18n="savedPositions">Saved button places</label>
+          <p class="muted small" data-i18n="savedPositionsHint">Sites where you moved the video button.</p>
           <ul id="sites" class="sites"></ul>
-          <p id="sites-empty" class="muted small" data-i18n="noSavedPositions">No saved positions yet.</p>
-        </div>
-        <footer class="actions">
-          <span class="spacer"></span>
-          <button class="btn" type="button" id="sites-remove" data-i18n="removeSelected" disabled>Remove selected</button>
-        </footer>
+          <div class="row-end"><button class="btn" type="button" id="sites-remove" data-i18n="removeSelected" disabled>Remove selected</button></div>
+        </section>
       </section>
     </div>
     <script src="options.js"></script>

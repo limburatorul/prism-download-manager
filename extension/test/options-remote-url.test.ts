@@ -7,12 +7,13 @@ type El = {
   textContent: string;
   className: string;
   addEventListener: (type: string, fn: (e: Event) => void) => void;
+  replaceChildren: () => void;
 };
 const nodes = new Map<string, El>();
 const node = (id: string): El => {
   let el = nodes.get(id);
   if (!el) {
-    el = { value: '', checked: false, innerHTML: '', textContent: '', className: '', addEventListener: () => {} };
+    el = { value: '', checked: false, innerHTML: '', textContent: '', className: '', addEventListener: () => {}, replaceChildren: () => {} };
     nodes.set(id, el);
   }
   return el;

@@ -135,6 +135,24 @@
   "smallButtonHint": {
     "message": "Только круглый значок Prism, чтобы меньше закрывать видео."
   },
+  "movableButton": {
+    "message": "Разрешить перемещать кнопку видео"
+  },
+  "movableButtonHint": {
+    "message": "Перетащите кнопку туда, где она не закрывает элементы управления плеера. Prism запомнит место для каждого сайта."
+  },
+  "savedPositions": {
+    "message": "Сохранённые места кнопки"
+  },
+  "savedPositionsHint": {
+    "message": "Сайты, на которых вы перемещали кнопку видео."
+  },
+  "removeSelected": {
+    "message": "Удалить выбранное"
+  },
+  "dragToMove": {
+    "message": "Перетащите, чтобы переместить"
+  },
   "bypassKey": {
     "message": "Клавиша пропуска"
   },
@@ -392,26 +410,5 @@
   },
   "openPrismWeb": {
     "message": "Открыть Prism Web"
-  },
-  "rememberPosition": {
-    "message": "Запомнить положение для этого сайта"
-  },
-  "rememberPositionUnavailable": {
-    "message": "Недоступно на этой странице"
-  },
-  "savedPositions": {
-    "message": "Сохранённые положения кнопки"
-  },
-  "savedPositionsHint": {
-    "message": "Сайты, на которых Prism помнит, куда вы переместили кнопку видео."
-  },
-  "noSavedPositions": {
-    "message": "Сохранённых положений пока нет."
-  },
-  "removeSelected": {
-    "message": "Удалить выбранное"
-  },
-  "positionOff": {
-    "message": "Выкл."
   }
 }

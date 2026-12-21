@@ -83,6 +83,8 @@ describe("t()", () => {
     expect(resolveLanguage("", ["bn-BD"])).toBe("bn");
     expect(resolveLanguage("", ["bn-IN"])).toBe("bn");
     expect(resolveLanguage("", ["el-GR"])).toBe("el");
+    expect(resolveLanguage("", ["hy-AM"])).toBe("hy");
+    expect(resolveLanguage("", ["ko-KR", "hy"])).toBe("hy");
     expect(resolveLanguage("", ["ko-KR", "el-CY"])).toBe("el");
     expect(resolveLanguage("EL_cy", ["en-US"])).toBe("el");
     expect(resolveLanguage("", ["cs"])).toBe("cs");
@@ -128,6 +130,12 @@ describe("t()", () => {
     setLanguage("bn");
     expect(getLocale()).toBe("bn-u-nu-latn");
     expect([0, 1, 2].map((count) => t("{count} files", { count }))).toEqual(["0টি ফাইল", "1টি ফাইল", "2টি ফাইল"]);
+  });
+
+  it("uses Armenian with one noun form after numbers", () => {
+    setLanguage("hy");
+    expect(getLocale()).toBe("hy");
+    expect([0, 1, 2, 5].map((count) => t("{count} files", { count }))).toEqual(["0 նիշք", "1 նիշք", "2 նիշք", "5 նիշք"]);
   });
 
   it("uses Russian plural forms", () => {

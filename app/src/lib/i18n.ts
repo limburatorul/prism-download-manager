@@ -9,6 +9,7 @@
 // English plural forms. `i18n.test.ts` checks that every catalog covers every key the code uses.
 
 import { createElement, Fragment, type ReactNode } from "react";
+import type { Calendar } from "./types";
 import ar from "../locales/ar.json";
 import bn from "../locales/bn.json";
 import cs from "../locales/cs.json";
@@ -18,6 +19,7 @@ import en from "../locales/en.json";
 import es from "../locales/es.json";
 import fa from "../locales/fa.json";
 import fr from "../locales/fr.json";
+import hy from "../locales/hy.json";
 import id from "../locales/id.json";
 import it from "../locales/it.json";
 import ja from "../locales/ja.json";
@@ -39,6 +41,7 @@ export const LANGUAGES = [
   { code: "el", name: "Ελληνικά" },
   { code: "es", name: "Español" },
   { code: "fr", name: "Français" },
+  { code: "hy", name: "Հայերեն" },
   { code: "id", name: "Bahasa Indonesia" },
   { code: "it", name: "Italiano" },
   { code: "ja", name: "日本語" },
@@ -53,12 +56,13 @@ export const LANGUAGES = [
 
 export type Language = (typeof LANGUAGES)[number]["code"];
 
-export const CATALOGS: Record<Language, Catalog> = { en, bn, cs, de, el, es, fr, id, it, ja, pt, ru, tr: turkish, vi, zh, ar, fa };
+export const CATALOGS: Record<Language, Catalog> = { en, bn, cs, de, el, es, fr, hy, id, it, ja, pt, ru, tr: turkish, vi, zh, ar, fa };
 
 /** Languages written right to left: the whole layout mirrors (`<html dir="rtl">`). */
 const RTL: readonly Language[] = ["ar", "fa"];
 
 let current: Language = "en";
+let calendar: Calendar = "jalali";
 let plurals = new Intl.PluralRules("en");
 
 /** The language to use for a setting value ("" = the system's language, else English). */
@@ -99,9 +103,21 @@ export function getLanguage(): Language {
   return current;
 }
 
+/** Switches the calendar preference used when the UI language is Persian. */
+export function setCalendar(setting: Calendar | undefined): Calendar {
+  calendar = setting === "gregorian" ? "gregorian" : "jalali";
+  return calendar;
+}
+
+/** Whether dates and date pickers should use the Solar Hijri (Jalali) calendar. */
+export function isJalaliCalendar(): boolean {
+  return current === "fa" && calendar === "jalali";
+}
+
 /** Locale for dates and times: the UI language, with Western digits like the rest of the UI. */
 export function getLocale(): string {
-  return current === "ar" || current === "bn" || current === "fa" ? `${current}-u-nu-latn` : current;
+  if (current === "fa") return `fa-u-ca-${calendar === "gregorian" ? "gregory" : "persian"}-nu-latn`;
+  return current === "ar" || current === "bn" ? `${current}-u-nu-latn` : current;
 }
 
 type Vars = Record<string, string | number>;

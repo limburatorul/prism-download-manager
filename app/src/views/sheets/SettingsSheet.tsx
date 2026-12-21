@@ -11,20 +11,21 @@ import { Icon, type IconName } from "../../design/icons";
 import { type DeepPartial, hasBlockedWebSettings, patchSettings, WEB_SETTINGS_RECOVERY_PATCH } from "../../lib/actions";
 import { api, webMode, type HfContext, type IntegrationStatus, type ToolStatus } from "../../lib/api";
 import { inkOn, parseHex, setCustomAccent } from "../../lib/color";
-import { formatAgo, formatBytes, formatDate } from "../../lib/format";
+import { formatAgo, formatBytes, formatDate, formatScheduleDateTime } from "../../lib/format";
 import { headerNames } from "../../lib/headers";
-import { getLocale, LANGUAGES, t, tk } from "../../lib/i18n";
+import { getLanguage, getLocale, LANGUAGES, t, tk } from "../../lib/i18n";
 import { needsRepair } from "../../lib/integration";
-import { openUrl, REPO_URL } from "../../lib/links";
+import { neverOpens, normalizeType } from "../../lib/openTypes";
+import { DISCORD_URL, openUrl, REPO_URL } from "../../lib/links";
 import { categoryIcon, displayName } from "../../lib/present";
 import { COMPLETE_SOUNDS, SOUND_FILE_EXTENSIONS } from "../../lib/sounds";
 import { playSound, useApp } from "../../lib/store";
-import type { Category, DownloadRule, Placement, Queue, Settings } from "../../lib/types";
+import type { Calendar, Category, DownloadRule, Placement, Queue, Settings } from "../../lib/types";
 import { attempt, toast, useUi } from "../../lib/ui";
 import { copyText, pickFile, pickFolder, pickSavePath } from "../../lib/win";
 import { scheduleSummary } from "./SchedulerSheet";
 import { StatisticsSection } from "./StatisticsSection";
-import { IS_MAC, IS_WINDOWS, keyLabel } from "../../lib/platform";
+import { IS_LINUX, IS_MAC, IS_WINDOWS, keyLabel } from "../../lib/platform";
 import { demoHost } from "../../lib/demoHost";
 import { versionNewer } from "../../lib/version";
 import { UI_SCALES } from "../../lib/zoom";
@@ -160,7 +161,7 @@ export function SettingsSheet({ section }: { section?: string }) {
           )}
         </label>
         <nav aria-label={t("Settings sections")}>
-          {!list.length && <p className="snav__none">{t("No matches for “{search}”", { search: q.trim() })}</p>}
+          {!list.length && !fold(t("Join Discord")).includes(query) && <p className="snav__none">{t("No matches for “{search}”", { search: q.trim() })}</p>}
           {list.map((x) => (
             <div key={x.id}>
               {x.group && !query && <div className="grp" />}
@@ -171,6 +172,13 @@ export function SettingsSheet({ section }: { section?: string }) {
             </div>
           ))}
         </nav>
+        {(!query || fold(t("Join Discord")).includes(query)) && (
+          <button type="button" className="side-item snav__discord" data-tip={t("Opens the invitation to the Prism server")} onClick={() => void attempt(openUrl(DISCORD_URL))}>
+            <DiscordLogo />
+            <span className="side-item__label">{t("Join Discord")}</span>
+            <Icon name="external" size={13} className="snav__out" />
+          </button>
+        )}
       </aside>
       <section className="scontent" aria-label={t(meta.label)}>
         <div className="sbody" key={cur} ref={body}>
@@ -191,6 +199,15 @@ export function SettingsSheet({ section }: { section?: string }) {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Discord's own mark (its brand colour comes from CSS). */
+function DiscordLogo() {
+  return (
+    <svg className="snav__logo" width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" />
+    </svg>
   );
 }
 
@@ -238,9 +255,69 @@ function SoundSelect({ label, kind, file, value, builtIn, onPick }: { label: str
   );
 }
 
-const Toggle = ({ title, hint, value, onChange }: { title: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) => (
+/**
+ * A short list edited as chips: type and press Enter (or a comma) to add, × to remove.
+ * `clean` turns what was typed into the kept value; `refuse` says why a value can't be added.
+ * `secret` shows the values as dots until the eye is pressed (archive passwords).
+ */
+function ChipList({ values, onChange, label, placeholder, clean = (v) => v.trim(), refuse, secret }: { values: string[]; onChange: (v: string[]) => void; label: string; placeholder?: string; clean?: (v: string) => string; refuse?: (v: string) => string | null; secret?: boolean }) {
+  const [draft, setDraft] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
+  const add = () => {
+    const parts = secret ? [draft] : draft.split(/[,;\s]+/);
+    const next = [...values];
+    let why: string | null = null;
+    for (const part of parts.map(clean).filter(Boolean)) {
+      const no = refuse?.(part) ?? null;
+      if (no) why = no;
+      else if (!next.includes(part)) next.push(part);
+    }
+    setNote(why);
+    setDraft("");
+    if (next.length !== values.length) onChange(next);
+  };
+  return (
+    <div className="chiplist">
+      <div className="chips">
+        {values.map((v, i) => (
+          <span key={`${i}-${v}`} className="chip chip--edit">
+            <span className={secret && !shown ? "chip__secret" : "t-mono"}>{secret && !shown ? "••••••" : v}</span>
+            <button type="button" className="chip__x" aria-label={t("Remove {name}", { name: secret ? t("password {number}", { number: i + 1 }) : v })} onClick={() => onChange(values.filter((_, j) => j !== i))}>
+              <Icon name="close" size={11} strokeWidth={2.2} />
+            </button>
+          </span>
+        ))}
+        <input
+          className="chiplist__input"
+          type={secret ? "password" : "text"}
+          value={draft}
+          aria-label={label}
+          placeholder={placeholder}
+          spellCheck={false}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || (!secret && e.key === ",")) {
+              e.preventDefault();
+              add();
+            } else if (e.key === "Backspace" && !draft && values.length) onChange(values.slice(0, -1));
+          }}
+          onBlur={() => draft.trim() && add()}
+        />
+        {secret && values.length > 0 && (
+          <button type="button" className="btn btn--icon btn--sm" aria-label={shown ? t("Hide passwords") : t("Show passwords")} data-tip={shown ? t("Hide passwords") : t("Show passwords")} onClick={() => setShown(!shown)}>
+            <Icon name="eye" size={14} />
+          </button>
+        )}
+      </div>
+      {note && <div className="chiplist__note">{note}</div>}
+    </div>
+  );
+}
+
+const Toggle = ({ title, hint, value, onChange, disabled }: { title: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) => (
   <Row title={title} hint={hint}>
-    <Switch checked={value} label={title} onChange={onChange} />
+    <Switch checked={value} label={title} onChange={onChange} disabled={disabled} />
   </Row>
 );
 
@@ -253,6 +330,18 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
       return (
         <>
           <p className="lead">{t("How Prism starts and behaves in the background.")}</p>
+          <div className="guide-card">
+            <span className="guide-card__icon" aria-hidden>
+              <Icon name="star" size={18} />
+            </span>
+            <div className="guide-card__txt">
+              <b>{t("Setup guide")}</b>
+              <span>{t("Go through the main settings step by step: language, look, layout and downloads. Nothing changes until you save.")}</span>
+            </div>
+            <button type="button" className="btn btn--primary" onClick={() => useUi.getState().openSheet({ kind: "guide" })}>
+              {t("Start the guide")}
+            </button>
+          </div>
           <Group title={t("Language")}>
             <Row title={t("Language")} hint={t("Prism follows your system's language unless you pick one here")}>
               <Select
@@ -263,6 +352,19 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
                 width={200}
               />
             </Row>
+            {getLanguage() === "fa" && (
+              <Row title={t("Calendar")} hint={t("Calendar used for dates and date pickers")}>
+                <Segmented<Calendar>
+                  label={t("Calendar")}
+                  value={s.general.calendar ?? "jalali"}
+                  onChange={(v) => save({ general: { calendar: v } })}
+                  options={[
+                    { value: "jalali", label: t("Solar Hijri") },
+                    { value: "gregorian", label: t("Gregorian") },
+                  ]}
+                />
+              </Row>
+            )}
           </Group>
           {!webMode && (
           <Group title={t("Startup")}>
@@ -314,6 +416,15 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
           {!webMode && (
           <Group title={t("Updates")}>
             <Toggle title={t("Check for updates automatically")} hint={t("Prism asks before installing; it restarts by itself and your downloads continue")} value={s.general.checkUpdates} onChange={(v) => save({ general: { checkUpdates: v } })} />
+            <Toggle
+              title={t("Show announcements")}
+              hint={t("Now and then, news from Prism's authors, like a new community or a survey. Prism downloads one small file from GitHub for them and sends nothing about you.")}
+              value={s.announcements?.enabled ?? true}
+              onChange={async (v) => {
+                await patchSettings({ announcements: { enabled: v } });
+                if (v) void api.announcementsCheck().catch(() => undefined);
+              }}
+            />
           </Group>
           )}
           <Group title={t("Windows")}>
@@ -415,6 +526,26 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             <Toggle title={t("Start downloads automatically")} value={s.downloads.autoStart} onChange={(v) => save({ downloads: { autoStart: v } })} />
             <Toggle title={t("Verify checksums when known")} value={s.downloads.verifyChecksums} onChange={(v) => save({ downloads: { verifyChecksums: v } })} />
             <Toggle title={t("Use server timestamp")} hint={t("Set downloaded file dates from the server when available")} value={s.downloads.useServerTimestamp} onChange={(v) => save({ downloads: { useServerTimestamp: v } })} />
+          </Group>
+          <Group title={t("When a download finishes")}>
+            <Toggle title={t("Open finished files")} hint={t("Opens files of these types with their app. The download windows can change it for one download.")} value={s.downloads.openWhenFinished ?? false} onChange={(v) => save({ downloads: { openWhenFinished: v } })} />
+            <Row title={t("File types to open")} hint={t("Programs and scripts never open by themselves.")} align="start">
+              <ChipList
+                values={s.downloads.openTypes ?? []}
+                onChange={(v) => save({ downloads: { openTypes: v } })}
+                label={t("File types to open")}
+                placeholder={t("Add a type, e.g. pdf")}
+                clean={normalizeType}
+                refuse={(v) => (neverOpens(v) ? t("Prism never opens .{type} files by themselves: they could run a program.", { type: v }) : null)}
+              />
+            </Row>
+          </Group>
+          <Group title={t("Archives")}>
+            <Toggle title={t("Extract archives when they finish")} hint={t("ZIP, 7z, RAR and tar files go into a new folder named after the archive, next to it.")} value={s.archives?.autoExtract ?? false} onChange={(v) => save({ archives: { autoExtract: v } })} />
+            <Toggle title={t("Delete the archive after extracting")} hint={t("Only when every file came out. The archive is deleted permanently.")} value={s.archives?.deleteAfter ?? false} onChange={(v) => save({ archives: { deleteAfter: v } })} />
+            <Row title={t("Archive passwords")} hint={t("Tried in this order for encrypted archives.")} align="start">
+              <ChipList values={s.archives?.passwords ?? []} onChange={(v) => save({ archives: { passwords: v } })} label={t("Archive passwords")} placeholder={t("Add a password")} clean={(v) => v} secret />
+            </Row>
           </Group>
         </>
       );
@@ -619,6 +750,12 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             <Row title={t("Queue finished sound")}>
               <SoundSelect label={t("Queue finished sound")} kind="queue" file={s.sounds.customQueue} value={s.sounds.customQueue ? "custom" : "default"} onPick={(v, file) => save({ sounds: { customQueue: v === "custom" ? (file ?? s.sounds.customQueue) : "" } })} />
             </Row>
+            <Toggle title={t("Download added")} value={s.sounds.onAdded ?? false} onChange={(v) => save({ sounds: { onAdded: v } })} />
+            {s.sounds.onAdded && (
+              <Row title={t("Download added sound")}>
+                <SoundSelect label={t("Download added sound")} kind="added" file={s.sounds.customAdded ?? ""} value={s.sounds.customAdded ? "custom" : "default"} onPick={(v, file) => save({ sounds: { customAdded: v === "custom" ? (file ?? s.sounds.customAdded ?? "") : "" } })} />
+              </Row>
+            )}
             <Row title={t("Volume")}>
               <div className="inline">
                 <Slider value={s.sounds.volume} label={t("Volume")} onChange={(v) => save({ sounds: { volume: v } })} />
@@ -716,7 +853,7 @@ function SecondaryDownloadSetting({ preference }: { preference?: Settings["downl
 
 // ---- sections with more logic -------------------------------------------------------
 
-const ACCENTS = [
+export const ACCENTS = [
   ["prism", "Prism", "#6461f2", "#5653ea"],
   ["cyan", tk("Cyan"), "#36c5e6", "#0b7fa0"],
   ["emerald", tk("Emerald"), "#2fc489", "#087f53"],
@@ -869,6 +1006,9 @@ function Appearance({ s }: { s: Settings }) {
   const custom = parseHex(s.appearance.customAccent) ?? (light ? preset[3] : preset[2]);
   const customOn = s.appearance.accent === "custom";
   const saved = s.appearance.savedColors ?? [];
+  // Lightweight mode overrides glass, material and motion: their switches show it, and keep
+  // their own values for when it's off again.
+  const lightweight = !!s.appearance.lightweight;
   const themes = [
     ["light", t("Light"), "pv-light"],
     ["dark", t("Dark"), "pv-dark"],
@@ -881,6 +1021,10 @@ function Appearance({ s }: { s: Settings }) {
   return (
     <>
       <p className="lead">{t("Changes apply instantly. Prism follows your system theme unless you pick one.")}</p>
+      {/* #396: for older graphics cards and slow PCs, one switch near the top rather than four further down. */}
+      <Group>
+        <Toggle title={t("Lightweight mode")} hint={t("For older graphics cards and slow PCs: no glass, shadows or animations")} value={lightweight} onChange={(v) => save({ appearance: { lightweight: v } })} />
+      </Group>
       <Group title={t("Theme")}>
         <div className="themes">
           {themes.map(([v, label, cls]) => (
@@ -958,14 +1102,16 @@ function Appearance({ s }: { s: Settings }) {
       <VideoButtonLook s={s} />
       <div className="twocol">
         <Group title={t("Materials & motion")}>
-          <Toggle title={t("Background blur")} hint={t("Controls blur and translucency on glass surfaces.")} value={!s.appearance.reduceTransparency} onChange={(v) => save({ appearance: { reduceTransparency: !v } })} />
-          {!webMode && <Toggle title={t("Window material")} hint={IS_MAC ? t("Vibrancy behind the window (restart window)") : t("Mica / vibrancy behind the window (restart window)")} value={s.appearance.windowMaterial} onChange={(v) => save({ appearance: { windowMaterial: v } })} />}
-          {!webMode && <Toggle title={t("System title bar")} hint={t("The system's own title bar and window frame instead of Prism's")} value={!!s.appearance.systemTitleBar} onChange={(v) => save({ appearance: { systemTitleBar: v } })} />}
+          <Toggle title={t("Background blur")} hint={t("Controls blur and translucency on glass surfaces.")} value={!s.appearance.reduceTransparency && !lightweight} disabled={lightweight} onChange={(v) => save({ appearance: { reduceTransparency: !v } })} />
+          {!webMode && <Toggle title={t("Window material")} hint={IS_MAC ? t("Vibrancy behind the window (restart window)") : t("Mica / vibrancy behind the window (restart window)")} value={s.appearance.windowMaterial && !lightweight} disabled={lightweight} onChange={(v) => save({ appearance: { windowMaterial: v } })} />}
+          {/* Linux (#236): GTK gives a window its title bar when it's created, so the main window opens again with it. */}
+          {!webMode && <Toggle title={t("System title bar")} hint={IS_LINUX ? t("The system's own title bar and window frame instead of Prism's. The main window reopens to apply it.") : t("The system's own title bar and window frame instead of Prism's")} value={!!s.appearance.systemTitleBar} onChange={(v) => save({ appearance: { systemTitleBar: v } })} />}
           <Row title={t("Motion")}>
             <Segmented
               size="sm"
               label={t("Motion")}
-              value={s.appearance.motion}
+              disabled={lightweight}
+              value={lightweight ? "reduced" : s.appearance.motion}
               onChange={(v) => save({ appearance: { motion: v } })}
               options={[
                 { value: "system", label: t("System") },
@@ -1299,8 +1445,9 @@ function BrowserIntegration() {
           </div>
         </div>
         <span className="spacer" />
-        {!webMode && needsRepair(status) && (
-          <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void repairNow()}>
+        {/* Always there: the extension sends people here to click it, whatever Prism thinks (#432). Not in prism-web, which has no host to repair. */}
+        {!webMode && (
+          <button type="button" className={`btn${needsRepair(status) ? " btn--primary" : ""}`} disabled={busy} onClick={() => void repairNow()}>
             <Icon name="refresh-url" size={15} /> {busy ? t("Repairing…") : t("Repair")}
           </button>
         )}
@@ -1515,6 +1662,7 @@ function Video({ s }: { s: Settings }) {
           <TextField value={s.video.fileTemplate} onCommit={(v) => save({ video: { fileTemplate: v } })} label={t("File name template")} mono />
         </Row>
         <Toggle title={t("Number playlist videos")} hint={t("Starts each file name with the video's position in the playlist: 01 - Title")} value={s.video.numberPlaylistVideos} onChange={(v) => save({ video: { numberPlaylistVideos: v } })} />
+        <Toggle title={t("Put playlists in their own folder")} hint={t("Named after the playlist, inside the download folder")} value={s.video.playlistFolder ?? false} onChange={(v) => save({ video: { playlistFolder: v } })} />
       </Group>
       {!webMode && (
         <Group title={t("Custom tool paths")}>
@@ -1541,7 +1689,7 @@ function SchedulerShortcut() {
       <p className="lead">{t("Queues start, stop and run an action on their own schedule.")}</p>
       <Group>
         {queues.map((q) => (
-          <Row key={q.id} title={displayName(q.name)} hint={q.schedule.enabled ? `${scheduleSummary(q)}${next.find(([id]) => id === q.id)?.[1] ? ` · ${t("next {time}", { time: next.find(([id]) => id === q.id)?.[1] ?? "" })}` : ""}` : t("Not scheduled")}>
+          <Row key={q.id} title={displayName(q.name)} hint={q.schedule.enabled ? `${scheduleSummary(q)}${next.find(([id]) => id === q.id)?.[1] ? ` · ${t("next {time}", { time: formatScheduleDateTime(next.find(([id]) => id === q.id)?.[1] ?? "") })}` : ""}` : t("Not scheduled")}>
             <span className={`badge ${q.running ? "badge--accent" : q.schedule.enabled ? "badge--info" : ""}`}>{q.running ? t("Running") : q.schedule.enabled ? t("Scheduled") : t("Manual")}</span>
           </Row>
         ))}

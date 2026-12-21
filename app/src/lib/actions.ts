@@ -1,6 +1,7 @@
 // User-level actions shared by the toolbar, context menu, keyboard shortcuts and dialogs.
 
 import { api, webMode } from "./api";
+import { extractProblem } from "./archive";
 import { newGroupId, pruneGroups, putInGroup, removeFromGroups } from "./groups";
 import { t } from "./i18n";
 import { canPause, canResume, isTorrentLink } from "./present";
@@ -70,6 +71,20 @@ export const actions = {
 
   open: (id: string) => void attempt(api.openItem(id), t("Could not open the file")),
   reveal: (id: string) => void attempt(api.revealItem(id), t("Could not open the folder")),
+  /** "Extract here" (#339): into a folder beside the archive; a password asked for when none
+   * of the saved ones fits. The row shows "Extracting…" meanwhile. */
+  extract: async (id: string, password?: string, remember?: boolean) => {
+    const out = await attempt(api.extractItem(id, { password, remember, open: false }), t("Couldn’t extract the archive"));
+    if (!out) return false;
+    if (out.folder) {
+      const folder = out.folder;
+      toast(t("Extracted"), { kind: "success", body: folder, action: { label: t("Open folder"), run: () => void attempt(api.openPath(folder), t("Could not open the folder")) } });
+      return true;
+    }
+    if (out.reason === "needsPassword" && !password) useUi.getState().openDialog({ kind: "archivePassword", id });
+    else if (out.reason !== "needsPassword") toast(extractProblem(out.reason, out.detail), { kind: out.reason === "busy" ? "info" : "error" });
+    return false;
+  },
   details: (id: string) => void attempt(api.openDetails(id), t("Could not open details")),
   /** "Download again": each selected download starts over from the beginning. */
   redownload: (ids: string[]) => {
@@ -137,7 +152,9 @@ export async function patchSettings(patch: DeepPartial<Settings>) {
   return s;
 }
 
-export type DeepPartial<T> = { [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? DeepPartial<T[K]> : T[K] };
+export type DeepPartial<T> = {
+  [K in keyof T]?: NonNullable<T[K]> extends (infer U)[] ? U[] : NonNullable<T[K]> extends object ? DeepPartial<NonNullable<T[K]>> : T[K];
+};
 
 /** prism-web validates the resulting settings, so these must be cleared in one patch. */
 export const WEB_SETTINGS_RECOVERY_PATCH: DeepPartial<Settings> = {

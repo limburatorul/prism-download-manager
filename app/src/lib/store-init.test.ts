@@ -39,6 +39,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("document", { documentElement: { dataset: {}, style: { removeProperty: vi.fn(), setProperty: vi.fn() }, classList: { toggle: vi.fn() } } });
   vi.stubGlobal("window", {});
+  vi.stubGlobal("location", { hash: "" });
   useApp.setState({ ready: false, items: {}, progress: {}, selection: [] });
 });
 

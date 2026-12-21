@@ -158,13 +158,17 @@ const GENERIC_MIMES = new Set([
 /** Extensions of scripts that serve files (`get.php`): not the type of the file they send. */
 const SCRIPT_EXTS = new Set(['PHP', 'ASP', 'ASPX', 'JSP', 'CGI', 'PL', 'DO', 'ACTION', 'CFM', 'PY']);
 
+/** Hold-to-capture (#191) is in effect: it turns the key around; with no key there is nothing to hold, so it stays off. */
+export function holdsToCapture(s: Pick<CaptureSettings, 'holdToCapture' | 'bypassKey'>): boolean {
+  return s.holdToCapture && s.bypassKey !== 'none';
+}
+
 /** Pure capture decision for a browser download. */
 export function decideCapture(c: CaptureCandidate, s: CaptureSettings, ctx: CaptureContext): CaptureDecision {
   const no = (reason: string): CaptureDecision => ({ capture: false, reason });
   if (!s.captureEnabled) return no('capture disabled');
   if (ctx.paused) return no('capture paused');
-  // Hold-to-capture (#191) turns the key around; with no key there is nothing to hold, so it stays off.
-  const hold = s.holdToCapture && s.bypassKey !== 'none';
+  const hold = holdsToCapture(s);
   if (hold && !ctx.bypass) return no('key not held (hold to capture)');
   if (!hold && ctx.bypass) return no('bypass key held');
   const target = c.finalUrl || c.url;
@@ -207,4 +211,25 @@ export function filenameFromContentDisposition(header: string | undefined): stri
 
 export function isAttachment(header: string | undefined): boolean {
   return !!header && /^\s*attachment/i.test(header);
+}
+
+/**
+ * `application/*` types Firefox shows in the tab, or hands to a viewer or installer of its own,
+ * instead of saving: PDF (pdf.js), JSON, XML and scripts (its viewers), Ogg (its player), add-ons,
+ * certificates, and the "unknown" types it sniffs before deciding.
+ */
+const SHOWN_BY_FIREFOX =
+  /^application\/(?:pdf|json|xml|xhtml\+xml|javascript|ecmascript|x-javascript|x-ecmascript|ogg|x-xpinstall|http-index-format|x-unknown-content-type|unknown|x-x509-[\w.+-]+|pkix-cert|(?:x-)?pkcs7-[\w.+-]+|vnd\.mozilla\.[\w.+-]+|[\w.+-]+\+(?:json|xml))$/;
+
+/**
+ * Whether Firefox saves a page or frame response as a download rather than showing it, from its
+ * headers alone (#371, #393): an attachment, or a type it has nothing to show with (`application/zip`,
+ * `application/octet-stream`, `application/x-iso9660-image`, …). Anything it may show (HTML, text,
+ * images, video, audio, PDF…) stays out: a download made of one anyway is caught once it exists.
+ */
+export function savedByFirefox(contentDisposition: string | undefined, contentType: string | undefined): boolean {
+  if (isAttachment(contentDisposition)) return true;
+  const mime = (contentType ?? '').split(';')[0]!.trim().toLowerCase();
+  if (mime === 'binary/octet-stream') return true;
+  return mime.startsWith('application/') && !SHOWN_BY_FIREFOX.test(mime);
 }

@@ -82,6 +82,12 @@ export interface HelloReply extends OkReply {
   protocol?: number;
   /** Partial settings are merged over the defaults. */
   settings?: Partial<CaptureSettings>;
+  /**
+   * The app's UI language setting (`"fa"`, `"de"`, …; `""` = it follows the system). The extension's
+   * own pages and menus use it when they have that language (en, ja, fa), else English. Older apps
+   * send none: the browser's language is used.
+   */
+  language?: string;
 }
 
 // ---- download ------------------------------------------------------------
@@ -118,6 +124,12 @@ export interface DownloadRequest extends DownloadPayload {
   source: DownloadSource;
   /** Epoch ms after which the app must not open a dialog (it answers accepted: false). */
   deadline?: number;
+  /**
+   * `capture` only (since 1.4.0): whether hold-to-capture (#191) was in effect when the extension
+   * decided. An app with the setting on declines a capture without this field: an older extension
+   * doesn't know the setting and would take every download.
+   */
+  holdToCapture?: boolean;
 }
 
 export interface DownloadReply extends OkReply {

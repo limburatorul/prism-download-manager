@@ -9,6 +9,8 @@ import { api, webMode, onCoreEvent, type PlaylistEntry, type VideoChoice, type V
 import { formatBytes, formatClock, hostOf } from "../lib/format";
 import { autoSubtitleFor, noSubtitlesFor, splitLangs, trackLangs } from "../lib/subtitles";
 import { t, tk } from "../lib/i18n";
+import { patchSettings } from "../lib/actions";
+import { opensByDefault } from "../lib/openTypes";
 import { useApp } from "../lib/store";
 import type { SniffedStream, StartMode, VideoCapture, VideoSection } from "../lib/types";
 import { attempt, toast } from "../lib/ui";
@@ -149,6 +151,8 @@ export default function VideoWindow({ id }: { id: string }) {
   const [range, setRange] = useState<VideoSection | null>(null);
   // The file name as typed; `null` until the user changes it.
   const [typedName, setTypedName] = useState<string | null>(null);
+  // "Open when finished" for a single video (#391): as Settings › Downloads says, until ticked.
+  const [openChoice, setOpenChoice] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   // The container set in Settings › Video & streams (MP4, MKV or WebM).
   const container = (["mp4", "mkv", "webm"] as const).find((c) => c === settings?.video.container) ?? "mp4";
@@ -208,6 +212,12 @@ export default function VideoWindow({ id }: { id: string }) {
   const audioLabel = audioName(audioPicked?.audioFormat);
   const picked = format === "audio" ? audioPicked : video.find((c) => c.id === choice) ?? video[0];
   const oneAtATime = probe?.kind === "playlist" && oneByOne;
+  // #375: remembered in Settings › Video for the next playlist.
+  const [plistFolder, setPlistFolder] = useState(settings?.video.playlistFolder ?? false);
+  const choosePlistFolder = (v: boolean) => {
+    setPlistFolder(v);
+    void patchSettings({ video: { playlistFolder: v } });
+  };
   // The core sends a list of tracks; its indexes were shown as languages (#257).
   const subLangs = useMemo(() => (probe?.kind === "video" ? trackLangs(probe.subtitles, false) : []), [probe]);
   const autoLangs = useMemo(() => (probe?.kind === "video" ? trackLangs(probe.subtitles, true) : []), [probe]);
@@ -291,9 +301,11 @@ export default function VideoWindow({ id }: { id: string }) {
             ? probe.entries.flatMap((e, i) => (entries.has(e.url) ? [{ url: e.url, title: e.title ?? null, index: i + 1 }] : []))
             : [],
         oneAtATime,
+        playlistFolder: probe?.kind === "playlist" ? plistFolder : undefined,
         section: section ?? undefined,
         fileName: probe?.kind === "video" && fileName && fileName !== stem ? fileName : undefined,
         conflict: exists ? conflict : undefined,
+        openWhenFinished: probe?.kind === "video" ? (openChoice ?? undefined) : undefined,
         mode,
       }),
       t("Could not add the video"),
@@ -352,6 +364,13 @@ export default function VideoWindow({ id }: { id: string }) {
           <div className="vopt vopt--plist">
             <Checkbox checked={oneByOne} onChange={setOneByOne}>
               {t("One at a time")} <span className="text-tertiary">— {t("each video starts when the one before it is done")}</span>
+            </Checkbox>
+          </div>
+        )}
+        {probe?.kind === "playlist" && (
+          <div className="vopt vopt--plist">
+            <Checkbox checked={plistFolder} onChange={choosePlistFolder}>
+              {t("Put playlists in their own folder")}
             </Checkbox>
           </div>
         )}
@@ -425,6 +444,14 @@ export default function VideoWindow({ id }: { id: string }) {
                 <RecentDirs current={dir} onPick={setDir} />
               </div>
             </div>
+            {probe.kind === "video" && (
+              <div className="vopt">
+                <span>
+                  <Icon name="open-file" size={15} /> {t("Open when finished")}
+                </span>
+                <Switch checked={openChoice ?? opensByDefault(`${stem || "video"}.${ext}`, settings?.downloads)} onChange={setOpenChoice} label={t("Open when finished")} />
+              </div>
+            )}
             {exists && !section && (
               <div className="conflict">
                 <Icon name="warning" size={16} className="text-warning" />

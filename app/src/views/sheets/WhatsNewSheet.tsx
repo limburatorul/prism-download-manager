@@ -3,15 +3,24 @@ import { BrandTile } from "../../components/LogoMark";
 import { Icon, type IconName } from "../../design/icons";
 import { patchSettings } from "../../lib/actions";
 import { api } from "../../lib/api";
-import { t, tk } from "../../lib/i18n";
+import { getLanguage, t, tk } from "../../lib/i18n";
 import { openUrl, REPO_URL } from "../../lib/links";
-import { openTools } from "../../lib/tools";
+import { openSend, openTools } from "../../lib/tools";
 import { useApp } from "../../lib/store";
 import { useUi } from "../../lib/ui";
 import { versionNewer } from "../../lib/version";
 import { BrowserConnect, useExtensionStatus } from "../BrowserConnect";
 
-type Change = { since: string; icon: IconName; title: string; body: string; credit?: string; action?: "sounds" | "language" | "appearance" | "model" | "tools" | "statistics" | "automation" };
+type Change = {
+  since: string;
+  icon: IconName;
+  title: string;
+  body: string;
+  credit?: string;
+  action?: "sounds" | "language" | "appearance" | "model" | "tools" | "statistics" | "automation" | "send" | "guide" | "downloads";
+  /** Shown only in this UI language. */
+  lang?: string;
+};
 
 /**
  * What this version brings (shown once after an update, and from About Prism), then what the
@@ -20,83 +29,102 @@ type Change = { since: string; icon: IconName; title: string; body: string; cred
  */
 const CHANGES: Change[] = [
   {
-    since: "1.3.4",
+    since: "1.4.2",
     icon: "torrent",
-    title: tk("Choose the files again"),
-    body: tk("A torrent's menu has Choose files… to change what it downloads."),
-    credit: "limburatorul",
+    title: tk("Torrents added together"),
+    body: tk("Adding several at once no longer mixes up their files, and files you left out stay left out."),
   },
   {
-    since: "1.3.4",
-    icon: "download",
-    title: tk("Second button in download windows"),
-    body: tk("Download later, pick a queue, or always one queue: Settings › General."),
-    credit: "mmchokor",
+    since: "1.4.2",
+    icon: "shield",
+    title: tk("Finished files stay safe"),
+    body: tk("A download could fail at 100% when another one had the same file name. Prism now keeps them apart."),
   },
   {
-    since: "1.3.4",
-    icon: "proxy",
-    title: tk("Torrents through the proxy"),
-    body: tk("A SOCKS5 proxy can carry the torrents too."),
-  },
-  {
-    since: "1.3.4",
-    icon: "globe",
-    title: tk("Bangla"),
-    body: tk("Prism speaks Bangla."),
-    credit: "abid112",
-    action: "language",
-  },
-  // 1.3.3
-  {
-    since: "1.3.3",
-    icon: "music",
-    title: tk("Audio in more formats"),
-    body: tk("Audio only in the video window saves MP3, M4A, Opus or FLAC."),
-  },
-  {
-    since: "1.3.3",
-    icon: "torrent",
-    title: tk("Faster torrents"),
-    body: tk("Peers can now connect to Prism too, and a torrent that stands still starts again by itself."),
-    credit: "MrBlizo",
-  },
-  {
-    since: "1.3.3",
-    icon: "sidebar",
-    title: tk("Sidebar sections"),
-    body: tk("Queues, Tools and Grabber can be hidden from the sidebar."),
-    credit: "Abosmra",
-    action: "appearance",
-  },
-  {
-    since: "1.3.3",
-    icon: "monitor",
-    title: tk("System title bar"),
-    body: tk("Prism's windows can have the system's own title bar and frame."),
-    credit: "limburatorul",
-    action: "appearance",
-  },
-  {
-    since: "1.3.3",
-    icon: "lock",
-    title: tk("Browser sign-in"),
-    body: tk("Choose the sites whose browser sign-in Prism may use for downloads."),
-    credit: "limburatorul",
-  },
-  {
-    since: "1.3.3",
-    icon: "globe",
-    title: tk("Persian"),
-    body: tk("Prism speaks Persian."),
+    since: "1.4.2",
+    icon: "queue",
+    title: tk("Easier queues"),
+    body: tk("Make a new queue from a download's menu, drag its downloads into order, and sort them in Scheduler."),
     credit: "EbiDevSharp",
-    action: "language",
+  },
+  {
+    since: "1.4.2",
+    icon: "batch",
+    title: tk("Sizes in lists of links"),
+    body: tk("Prism asks how big each file is before you download, and the taskbar shows a download's progress."),
+  },
+  {
+    since: "1.4.2",
+    icon: "sound",
+    title: tk("A sound for new downloads"),
+    body: tk("Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray."),
+    action: "sounds",
+  },
+  // 1.4.1
+  {
+    since: "1.4.1",
+    icon: "bolt",
+    title: tk("Faster from slow-starting servers"),
+    body: tk("Downloads from Real-Debrid and similar hosts speed up as they go, instead of staying slow."),
+    credit: "moey88",
+  },
+  {
+    since: "1.4.1",
+    icon: "maximize",
+    title: tk("Windows that stand out"),
+    body: tk("They have an edge and a shadow, and they grow with Windows' own text size, so nothing is cut off."),
+  },
+  {
+    since: "1.4.1",
+    icon: "check",
+    title: tk("Nothing lost when Prism closes"),
+    body: tk("Running downloads are saved also when you log out, shut down or the system closes Prism."),
+  },
+  {
+    since: "1.4.1",
+    icon: "star",
+    title: tk("Prism on Discord"),
+    body: tk("Questions, ideas and news. The link is below About Prism in Settings."),
+  },
+  // 1.4.0
+  {
+    since: "1.4.0",
+    icon: "send",
+    title: tk("Prism Send (beta)"),
+    body: tk("Send files, folders and text to phones and computers on the same Wi-Fi, straight from your downloads. Send faster with Prism."),
+    action: "send",
+  },
+  {
+    since: "1.4.0",
+    icon: "settings",
+    title: tk("Setup guide"),
+    body: tk("Settings › General walks you through the look, the layout, downloads and windows, and saves it all at the end."),
+    action: "guide",
+  },
+  {
+    since: "1.4.0",
+    icon: "file-archive",
+    title: tk("Archives unpack themselves"),
+    body: tk("ZIP, 7z, RAR and tar files can be extracted when they finish, with your saved passwords."),
+    action: "downloads",
+  },
+  {
+    since: "1.4.0",
+    icon: "puzzle",
+    title: tk("Browser extension 1.4.0"),
+    body: tk("Magnet links, hold a key to send a download to Prism, a video button you can move, Kick and Douyin, and no double downloads in Firefox."),
+    credit: "limburatorul, EbiDevSharp, JlassiRafet, tousifnehal",
   },
 ];
 
 /** An update from `seen` brings something listed here (a release of fixes alone opens nothing). */
 export function bringsNews(seen: string): boolean {
-  return CHANGES.some((c) => versionNewer(c.since, seen));
+  return shown().some((c) => versionNewer(c.since, seen));
+}
+
+/** The changes for the UI language (some concern only one). */
+function shown(): Change[] {
+  return CHANGES.filter((c) => !c.lang || c.lang === getLanguage());
 }
 
 /** Where every version's changes are listed. */
@@ -116,7 +144,7 @@ export function WhatsNewSheet() {
         <BrandTile size={52} />
         <div>
           <h2>{t("Prism {version} is here", { version })}</h2>
-          <p className="text-secondary">{t("Audio in more formats, faster torrents, a system title bar and Persian.")}</p>
+          <p className="text-secondary">{t("Safer torrents and finished files, easier queues, and sizes in lists of links.")}</p>
         </div>
       </header>
 
@@ -144,7 +172,7 @@ export function WhatsNewSheet() {
         )}
       </section>
 
-      <ChangeList changes={CHANGES} />
+      <ChangeList changes={shown()} />
       <p className="whatsnew__older t-small text-secondary">
         {t("Every change, version by version:")}{" "}
         <button type="button" className="linkbtn" onClick={() => void openUrl(RELEASES_URL)}>
@@ -206,6 +234,21 @@ function ChangeList({ changes }: { changes: Change[] }) {
               {c.action === "tools" && (
                 <button type="button" className="linkbtn" onClick={() => openTools({ tab: "convert", paths: [] })}>
                   {t("Try it")}
+                </button>
+              )}
+              {c.action === "send" && (
+                <button type="button" className="linkbtn" onClick={() => openSend()}>
+                  {t("Try it")}
+                </button>
+              )}
+              {c.action === "guide" && (
+                <button type="button" className="linkbtn" onClick={() => openSheet({ kind: "guide" })}>
+                  {t("Start the guide")}
+                </button>
+              )}
+              {c.action === "downloads" && (
+                <button type="button" className="linkbtn" onClick={() => openSheet({ kind: "settings", section: "downloads" })}>
+                  {t("Turn it on")}
                 </button>
               )}
               {c.action === "language" && (

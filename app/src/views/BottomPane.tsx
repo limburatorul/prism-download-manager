@@ -165,8 +165,11 @@ function InfoTab({ id }: { id: string }) {
   if (!item) return null;
   const p = progressOf(item, progress);
   // [label, value, text to copy, the value is a web page to open (#224)]
+  // A file from another device (Prism Send) has no address, resume or queue of its own.
+  const received = item.kind === "received";
+  const took = !received && item.finishedAt && item.lastTryAt ? (item.finishedAt - item.lastTryAt) / 1000 : 0;
   const rows: [string, ReactNode, string?, boolean?][] = [
-    [t("Address"), item.url, item.url],
+    ...(received ? ([[t("Received from"), item.media?.title ?? "—"]] as [string, ReactNode][]) : ([[t("Address"), item.url, item.url]] as [string, ReactNode, string][])),
     ...(item.finalUrl && item.finalUrl !== item.url ? ([[t("Final address"), item.finalUrl, item.finalUrl]] as [string, ReactNode, string][]) : []),
     // The page the download came from (#224).
     ...(item.referer && item.referer !== item.url ? ([[t("Source page"), item.referer, item.referer, true]] as [string, ReactNode, string, boolean][]) : []),
@@ -176,13 +179,19 @@ function InfoTab({ id }: { id: string }) {
       : []),
     [t("Status"), statusView(item, progress).detail],
     [t("Size"), t("{done} of {total}", { done: formatBytes(p.done), total: formatBytes(p.total) })],
-    [t("Resume"), item.resumable === false ? t("Not supported — restarts from zero") : item.resumable ? t("Supported") : t("Unknown")],
+    ...(received ? [] : ([[t("Resume"), item.resumable === false ? t("Not supported — restarts from zero") : item.resumable ? t("Supported") : t("Unknown")]] as [string, ReactNode][])),
     ...(showCats ? ([[t("Category"), displayName(cat ?? item.category)]] as [string, ReactNode][]) : []),
-    [t("Queue"), queue ? displayName(queue) : "—"],
-    [t("Connections"), String(item.connections)],
-    [t("Speed limit"), item.speedLimit ? `${formatBytes(item.speedLimit)}/s` : t("None")],
+    ...(received
+      ? []
+      : ([
+          [t("Queue"), queue ? displayName(queue) : "—"],
+          [t("Connections"), String(item.connections)],
+          [t("Speed limit"), item.speedLimit ? `${formatBytes(item.speedLimit)}/s` : t("None")],
+        ] as [string, ReactNode][])),
     [t("Added"), formatDate(item.addedAt)],
     [t("Finished"), formatDate(item.finishedAt)],
+    // Counted from when it was last started, as in the Download complete window (#404).
+    ...(took > 0 ? ([[t("Download time"), formatDuration(took)]] as [string, ReactNode][]) : []),
     [t("Checksum"), item.checksum || "—"],
     ...(item.description ? ([[t("Description"), item.description]] as [string, ReactNode][]) : []),
   ];

@@ -1,103 +1,150 @@
 /**
- * Where the user dragged the floating video button, kept per site. Lives in its own storage key,
- * apart from the app's capture settings: those are overwritten on every `hello`, this is a local
- * preference of this browser profile.
+ * The video button the user can move (#366), with its place remembered per site. Off by default
+ * (`MOVABLE_KEY`): while off the button is where it always was and nothing here is read or
+ * written. Kept in storage keys of their own, apart from the capture settings (the app's `hello`
+ * overwrites those): a preference of this browser profile only.
  */
 
+export const MOVABLE_KEY = 'prism.movableButton';
 export const POSITIONS_KEY = 'prism.buttonPositions';
 
-/** Distance in px a dragged button keeps from the viewport edges. */
+/** Sites remembered at most; the one moved longest ago goes first. */
+export const MAX_SITES = 100;
+
+/** Distance in px a moved button keeps from the viewport edges. */
 export const EDGE_MARGIN = 8;
 
-/** Largest offset accepted from storage; anything beyond is corrupt data, not a position. */
-const MAX_OFFSET = 100_000;
+/** Gap in px between the button and the video's top edge when it sits above the video. */
+export const ABOVE_GAP = 6;
+
+/** Largest distance accepted from storage; anything beyond is damaged data, not a place. */
+const MAX_DISTANCE = 20_000;
 
 /**
- * The button's place relative to the top-right corner of the video it belongs to, so a moved
- * button still follows its video on scroll, resize and layout changes.
+ * Where the button sits on its video: so many px from the nearer side and the nearer edge of the
+ * area it may be in. A button moved off YouTube's own icons in the top-right corner stays there,
+ * one moved to the bottom-left corner stays there, whatever the player's size (theater mode, a
+ * smaller embed on the same site).
  */
-export interface ButtonOffset {
-  dx: number;
-  dy: number;
+export interface ButtonSpot {
+  fromRight: boolean;
+  x: number;
+  fromBottom: boolean;
+  y: number;
 }
 
-export interface SitePosition {
-  /** "Remember position for this site". While off, a stored offset is kept but ignored. */
-  remember: boolean;
-  offset?: ButtonOffset;
+export interface SavedSpot extends ButtonSpot {
+  /** When it was last moved (epoch ms): the oldest goes once `MAX_SITES` are kept. */
+  at: number;
 }
 
-export type SavedPositions = Record<string, SitePosition>;
+export type SavedSpots = Record<string, SavedSpot>;
 
-export function normalizeOffset(raw: unknown): ButtonOffset | undefined {
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Where a w×h button may be put: over its video, or just above its top edge. */
+export interface Area {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+export function areaOn(video: Box, w: number, h: number): Area {
+  const maxX = video.right - w;
+  const minX = Math.min(video.left, maxX);
+  const minY = video.top - h - ABOVE_GAP;
+  const maxY = Math.max(minY, video.bottom - h);
+  return { minX, maxX, minY, maxY };
+}
+
+const clamp = (n: number, lo: number, hi: number): number => Math.min(Math.max(n, lo), hi);
+
+/** The spot of a button put at x, y (its top-left corner, viewport px) in `area`. */
+export function spotAt(x: number, y: number, area: Area): ButtonSpot {
+  const px = clamp(x, area.minX, area.maxX);
+  const py = clamp(y, area.minY, area.maxY);
+  const left = px - area.minX;
+  const right = area.maxX - px;
+  const top = py - area.minY;
+  const bottom = area.maxY - py;
+  return { fromRight: right <= left, x: Math.round(Math.min(left, right)), fromBottom: bottom < top, y: Math.round(Math.min(top, bottom)) };
+}
+
+/** Where the button goes for `spot` in `area` (its top-left corner, viewport px). */
+export function placeAt(spot: ButtonSpot, area: Area): { x: number; y: number } {
+  const x = spot.fromRight ? area.maxX - spot.x : area.minX + spot.x;
+  const y = spot.fromBottom ? area.maxY - spot.y : area.minY + spot.y;
+  return { x: clamp(x, area.minX, area.maxX), y: clamp(y, area.minY, area.maxY) };
+}
+
+/** Keeps a w×h box inside the viewport (the margin yields when the box can't fit). */
+export function clampToViewport(x: number, y: number, w: number, h: number, vw: number, vh: number, margin = EDGE_MARGIN): { x: number; y: number } {
+  const maxX = Math.max(margin, vw - w - margin);
+  const maxY = Math.max(margin, vh - h - margin);
+  return { x: clamp(x, margin, maxX), y: clamp(y, margin, maxY) };
+}
+
+export function sameSpot(a: ButtonSpot | null | undefined, b: ButtonSpot | null | undefined): boolean {
+  return a === b || (!!a && !!b && a.fromRight === b.fromRight && a.x === b.x && a.fromBottom === b.fromBottom && a.y === b.y);
+}
+
+// ---- storage --------------------------------------------------------------------
+
+/** A hostname as `URL` gives it; a page controls its own, so anything else (`__proto__`…) is refused. */
+const HOST = /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])$/;
+const usable = (host: string): boolean => host.length <= 253 && HOST.test(host);
+
+function spotOf(raw: unknown): SavedSpot | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const { dx, dy } = raw as Record<string, unknown>;
-  if (typeof dx !== 'number' || typeof dy !== 'number') return undefined;
-  if (!Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) > MAX_OFFSET || Math.abs(dy) > MAX_OFFSET) return undefined;
-  return { dx: Math.round(dx), dy: Math.round(dy) };
+  const { fromRight, x, fromBottom, y, at } = raw as Record<string, unknown>;
+  const distance = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= MAX_DISTANCE;
+  if (typeof fromRight !== 'boolean' || typeof fromBottom !== 'boolean' || !distance(x) || !distance(y)) return undefined;
+  return { fromRight, x: Math.round(x), fromBottom, y: Math.round(y), at: typeof at === 'number' && Number.isFinite(at) ? at : 0 };
 }
 
-export function sameOffset(a: ButtonOffset | null | undefined, b: ButtonOffset | null | undefined): boolean {
-  return a === b || (!!a && !!b && a.dx === b.dx && a.dy === b.dy);
+/** Keeps the `MAX_SITES` moved most recently. */
+function bounded(map: SavedSpots): SavedSpots {
+  const hosts = Object.keys(map);
+  if (hosts.length <= MAX_SITES) return map;
+  const keep = hosts.sort((a, b) => map[b]!.at - map[a]!.at).slice(0, MAX_SITES);
+  return Object.fromEntries(keep.map((h) => [h, map[h]!]));
 }
 
-/** A page controls its own hostname, so keys that could touch an object's prototype are refused. */
-const usable = (host: string): boolean => !!host && host !== '__proto__';
-const own = (map: SavedPositions, host: string): SitePosition | undefined =>
-  usable(host) && Object.prototype.hasOwnProperty.call(map, host) ? map[host] : undefined;
-
-/** Validates whatever storage returned; entries that remember nothing and hold no offset are dropped. */
-export function normalizePositions(raw: unknown): SavedPositions {
-  const out: SavedPositions = {};
-  if (!raw || typeof raw !== 'object') return out;
+/** Validates whatever storage returned. */
+export function normalizeSpots(raw: unknown): SavedSpots {
+  const out: SavedSpots = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
     const host = name.trim().toLowerCase();
-    if (!usable(host) || !value || typeof value !== 'object') continue;
-    const entry = value as Record<string, unknown>;
-    const offset = normalizeOffset(entry.offset);
-    const remember = entry.remember === true;
-    if (!remember && !offset) continue;
-    out[host] = { remember, ...(offset ? { offset } : {}) };
+    const spot = spotOf(value);
+    if (usable(host) && spot) out[host] = spot;
   }
-  return out;
+  return bounded(out);
 }
 
-/** The offset to apply on `host`: only while "remember" is on for it. */
-export function effectiveOffset(map: SavedPositions, host: string): ButtonOffset | null {
-  const e = own(map, host);
-  return e?.remember && e.offset ? e.offset : null;
+export function spotFor(map: SavedSpots, host: string): ButtonSpot | null {
+  if (!usable(host) || !Object.prototype.hasOwnProperty.call(map, host)) return null;
+  const { fromRight, x, fromBottom, y } = map[host]!;
+  return { fromRight, x, fromBottom, y };
 }
 
-export function isRemembered(map: SavedPositions, host: string): boolean {
-  return !!own(map, host)?.remember;
-}
-
-/**
- * "Remember" was just switched on: the position the user had already given the button on this
- * page is stored, over an older stored one. Nothing is kept when it was on before or the button
- * was never moved.
- */
-export function offsetToKeepOnEnable(wasOn: boolean, map: SavedPositions, host: string, moved: ButtonOffset | null): ButtonOffset | null {
-  return !wasOn && isRemembered(map, host) && moved ? moved : null;
-}
-
-export function withRemember(map: SavedPositions, host: string, on: boolean): SavedPositions {
+/** Stores a finished move for `host`; the oldest site goes when there are too many. */
+export function withSpot(map: SavedSpots, host: string, spot: ButtonSpot, now: number): SavedSpots {
   if (!usable(host)) return map;
-  const cur = own(map, host);
-  const next = { ...map };
-  if (!on && !cur?.offset) delete next[host];
-  else next[host] = { ...cur, remember: on };
-  return next;
+  const next: SavedSpots = { ...map };
+  delete next[host];
+  next[host] = { ...spot, at: now };
+  return bounded(next);
 }
 
-/** Stores a finished drag. Returns `map` itself when the site isn't remembered (nothing to write). */
-export function withOffset(map: SavedPositions, host: string, offset: ButtonOffset): SavedPositions {
-  if (!own(map, host)?.remember) return map;
-  return { ...map, [host]: { remember: true, offset } };
-}
-
-export function withoutSites(map: SavedPositions, hosts: Iterable<string>): SavedPositions {
-  const next = { ...map };
+export function withoutSites(map: SavedSpots, hosts: Iterable<string>): SavedSpots {
+  const next: SavedSpots = { ...map };
   for (const h of hosts) if (usable(h)) delete next[h];
   return next;
 }
@@ -119,31 +166,4 @@ export function siteHost(loc: { hostname: string; ancestorOrigins?: ArrayLike<st
     }
   }
   return loc.hostname.toLowerCase();
-}
-
-/** Hostname of an http(s) page, undefined for anything the button can't run on. */
-export function hostOfUrl(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  try {
-    const u = new URL(url);
-    return /^https?:$/.test(u.protocol) && u.hostname ? u.hostname.toLowerCase() : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Keeps a w×h box fully inside the viewport (the margin yields when the box can't fit). */
-export function clampToViewport(x: number, y: number, w: number, h: number, vw: number, vh: number, margin = EDGE_MARGIN): { x: number; y: number } {
-  const maxX = Math.max(margin, vw - w - margin);
-  const maxY = Math.max(margin, vh - h - margin);
-  return { x: Math.min(Math.max(x, margin), maxX), y: Math.min(Math.max(y, margin), maxY) };
-}
-
-/** Anchor = the video's box. The button's right edge and top edge are measured from its top-right corner. */
-export function offsetFromPlacement(x: number, y: number, w: number, anchor: { right: number; top: number }): ButtonOffset {
-  return { dx: Math.round(x + w - anchor.right), dy: Math.round(y - anchor.top) };
-}
-
-export function placementFromOffset(o: ButtonOffset, w: number, anchor: { right: number; top: number }): { x: number; y: number } {
-  return { x: anchor.right + o.dx - w, y: anchor.top + o.dy };
 }

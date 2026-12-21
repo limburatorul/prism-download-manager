@@ -52,14 +52,6 @@ export function TitleRow() {
   }, [items, view, missing]);
 
   const queue = view.kind === "queue" ? queues.find((q) => q.id === view.id) : undefined;
-  const columns = () => {
-    const visible = useApp.getState().settings?.appearance.visibleColumns ?? [];
-    return COLUMNS.filter((c) => c.key !== "name").map((c) => ({
-      label: t(c.label),
-      checked: visible.includes(c.key),
-      onSelect: () => void patchSettings({ appearance: { visibleColumns: toggleColumn(visible, c.key as ColumnKey) } }),
-    }));
-  };
 
   return (
     <div className="titlerow">
@@ -127,7 +119,7 @@ export function TitleRow() {
         className={grouped ? "is-on" : undefined}
         onClick={(e) => openMenuAt(e.currentTarget, groupsMenu(grouped))}
       />
-      <IconButton variant="button" icon="columns" size={16} label={t("Columns")} onClick={(e) => openMenuAt(e.currentTarget, [{ heading: t("Visible columns") }, ...columns()])} />
+      <IconButton variant="button" icon="columns" size={16} label={t("Columns")} onClick={(e) => openMenuAt(e.currentTarget, columnMenu())} />
     </div>
   );
 }
@@ -142,5 +134,18 @@ function groupsMenu(grouped: boolean): MenuEntry[] {
     { separator: true },
     { label: t("Expand all groups"), icon: "chevron-down", disabled: !groups.length, onSelect: () => ui.setOpenGroups([...ui.openGroups, ...groups]) },
     { label: t("Collapse all groups"), icon: "chevron-up", disabled: !ui.openGroups.length, onSelect: () => ui.setOpenGroups([]) },
+  ];
+}
+
+/** "Visible columns": the Columns button and a right-click on the list's header (#377). */
+export function columnMenu() {
+  const visible = useApp.getState().settings?.appearance.visibleColumns ?? [];
+  return [
+    { heading: t("Visible columns") },
+    ...COLUMNS.filter((c) => c.key !== "name").map((c) => ({
+      label: t(c.label),
+      checked: visible.includes(c.key),
+      onSelect: () => void patchSettings({ appearance: { visibleColumns: toggleColumn(visible, c.key as ColumnKey) } }),
+    })),
   ];
 }

@@ -1,6 +1,7 @@
 /** Content script (all frames, document_start): bypass modifier + video button. */
 import { api } from '../shared/api';
-import { type ButtonOffset, POSITIONS_KEY, effectiveOffset, isRemembered, normalizePositions, offsetToKeepOnEnable, siteHost, withOffset } from '../shared/button-position';
+import { MOVABLE_KEY, POSITIONS_KEY, normalizeSpots, siteHost, spotFor, withSpot } from '../shared/button-position';
+import { setLanguage } from '../shared/i18n';
 import { isExcluded } from '../shared/rules';
 import { STATE_KEY, normalizeState } from '../shared/settings';
 import { initBypass, setBypassKey } from './bypass';
@@ -19,6 +20,8 @@ if (!window.__prismContentLoaded) {
 
   const apply = (raw: unknown) => {
     const st = normalizeState(raw);
+    setLanguage(st.language);
+    button.refreshLanguage();
     setBypassKey(st.settings.bypassKey);
     button.setVideoSites(st.settings.videoSites);
     button.setStyle(st.settings.videoButtonStyle);
@@ -27,43 +30,38 @@ if (!window.__prismContentLoaded) {
     else document.addEventListener('DOMContentLoaded', enable, { once: true });
   };
 
-  // The saved position of this site (the top-level page's host, also inside an embedded player).
+  // "Let me move the video button" (#366): the place is kept for the top-level page's site.
   const site = siteHost(location);
-  const save = (offset: ButtonOffset) => {
-    if (!site) return;
-    // Read right before writing, so a change made to another site meanwhile is not overwritten.
+  let movable = false;
+  const applyMovable = (on: unknown, spots: unknown) => {
+    movable = on === true;
+    button.setMovable(movable, movable ? spotFor(normalizeSpots(spots), site) : null);
+  };
+  button.onMoved((spot) => {
+    if (!movable) return;
+    // Read right before writing, so a place stored meanwhile for another site is kept.
     api.storage.local
       .get(POSITIONS_KEY)
-      .then((r) => {
-        const cur = normalizePositions(r[POSITIONS_KEY]);
-        const next = withOffset(cur, site, offset);
-        return next === cur ? undefined : api.storage.local.set({ [POSITIONS_KEY]: next });
-      })
+      .then((r) => api.storage.local.set({ [POSITIONS_KEY]: withSpot(normalizeSpots(r[POSITIONS_KEY]), site, spot, Date.now()) }))
       .catch(() => {});
-  };
-  button.onCommit(save);
-  let wasRemembered = false;
-  const applyPositions = (raw: unknown) => {
-    const map = normalizePositions(raw);
-    // Switched on after the button was already moved: that position is kept. Only the tab the user
-    // is looking at answers, so a background tab with an old drag can't overwrite it.
-    const keep = site && document.visibilityState === 'visible' ? offsetToKeepOnEnable(wasRemembered, map, site, button.getOffset()) : null;
-    wasRemembered = !!site && isRemembered(map, site);
-    button.setSavedOffset(site ? effectiveOffset(map, site) : null);
-    if (keep) save(keep);
-  };
+  });
 
   api.storage.local
-    .get([STATE_KEY, POSITIONS_KEY])
-    .then((r) => {
+    .get([STATE_KEY, MOVABLE_KEY])
+    .then(async (r) => {
       apply(r[STATE_KEY]);
-      applyPositions(r[POSITIONS_KEY]);
+      if (r[MOVABLE_KEY] === true) applyMovable(true, (await api.storage.local.get(POSITIONS_KEY))[POSITIONS_KEY]);
     })
     .catch(() => apply(undefined));
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes[STATE_KEY]) apply(changes[STATE_KEY].newValue);
-    if (changes[POSITIONS_KEY]) applyPositions(changes[POSITIONS_KEY].newValue);
+    if (changes[MOVABLE_KEY] || (movable && changes[POSITIONS_KEY])) {
+      const on = changes[MOVABLE_KEY] ? changes[MOVABLE_KEY].newValue : movable;
+      if (on !== true) applyMovable(false, undefined);
+      else if (changes[POSITIONS_KEY]) applyMovable(true, changes[POSITIONS_KEY].newValue);
+      else void api.storage.local.get(POSITIONS_KEY).then((r) => applyMovable(true, r[POSITIONS_KEY]));
+    }
   });
   // Context menu "Download with Prism" on a video that has no downloadable URL (blob:).
   api.runtime.onMessage.addListener((msg: { kind?: string } | undefined, _sender, sendResponse) => {

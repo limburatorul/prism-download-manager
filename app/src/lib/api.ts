@@ -11,6 +11,7 @@ import type {
   Category,
   CoreEvent,
   DownloadItem,
+  ExtractOutcome,
   GrabberConfig,
   GrabberProject,
   HeaderSet,
@@ -96,6 +97,8 @@ export interface CaptureDecision {
   headers?: HeaderSet;
   /** Remember them for the site, for the next link pasted for it. */
   rememberHeaders?: boolean;
+  /** "Open when finished", only when the user changed it (#391). */
+  openWhenFinished?: boolean;
 }
 
 export interface ItemPatch {
@@ -126,12 +129,16 @@ export interface VideoDecision {
   mode: StartMode;
   /** Playlists: one video after another (the "One at a time" queue). */
   oneAtATime?: boolean;
+  /** Playlists: in a folder named after the playlist (#375); unset = as Settings › Video says. */
+  playlistFolder?: boolean;
   /** A single video: only this part of it. */
   section?: VideoSection;
   /** A single video: the name typed in the window (the format adds the extension). */
   fileName?: string;
   /** When a file of that name is already in the folder: keep both (default) or replace it. */
   conflict?: "rename" | "overwrite";
+  /** A single video: "Open when finished", only when the user changed it (#391). */
+  openWhenFinished?: boolean;
 }
 
 export interface VideoEntry {
@@ -221,6 +228,8 @@ export const api = {
   batchFromPattern: (pattern: string) => invoke<BatchInfo>("batch_from_pattern", { pattern }),
   batchFromText: (text: string) => invoke<BatchInfo>("batch_from_text", { text }),
   getBatch: (id: string) => invoke<BatchInfo | null>("get_batch", { id }),
+  /** The size of one link in the batch window; null when its server doesn't tell. */
+  batchLinkSize: (id: string, url: string) => invoke<number | null>("batch_link_size", { id, url }),
   confirmBatch: (decision: { id: string; urls: string[]; saveDir?: string; mode: StartMode; names?: Record<string, string> }) =>
     invoke<number>("confirm_batch", { decision }),
   cancelBatch: (id: string) => invoke<void>("cancel_batch", { id }),
@@ -267,6 +276,9 @@ export const api = {
     }
     return invoke<void>("open_tools", { request });
   },
+  openSend: (paths: string[]) => invoke<void>("open_send", { paths }),
+  announcementsFeed: () => invoke<unknown>("announcements_feed"),
+  announcementsCheck: () => invoke<unknown>("announcements_check"),
   openFile: (path: string) => invoke<void>("open_file", { path }),
   revealPath: (path: string) => invoke<void>("reveal_path", { path }),
   addTorrent: (args: {
@@ -317,8 +329,11 @@ export const api = {
   /** Prism's Chrome Web Store page in that browser (the default browser if it can't start). */
   openExtensionStore: (browser: string) => invoke<void>("open_extension_store", { browser }),
   /** Linux: a sound through the system's player (see NATIVE_SOUNDS). */
-  /** Extract a finished ZIP into a folder beside it and open that folder (#56). */
-  extractItem: (id: string) => invoke<void>("extract_item", { id }),
+  /** Extract a finished archive (ZIP, 7z, RAR, tar…) into a folder beside it, which opens unless
+   * `open` is false (#56, #339). `password` is tried instead of the saved ones and kept when
+   * `remember` is set and it fits. */
+  extractItem: (id: string, opts: { password?: string; remember?: boolean; open?: boolean } = {}) =>
+    invoke<ExtractOutcome>("extract_item", { id, password: opts.password ?? null, remember: opts.remember ?? false, open: opts.open ?? true }),
   playSound: (kind: string, completeSound?: string) => invoke<void>("play_sound", { kind, completeSound: completeSound ?? null }),
   /** The bytes of a sound file chosen in Settings › Sounds (#67). */
   readSoundFile: (path: string) => invoke<ArrayBuffer>("read_sound_file", { path }),

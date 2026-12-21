@@ -135,6 +135,24 @@
   "smallButtonHint": {
     "message": "小さな丸い Prism アイコンを表示し、動画を隠す範囲を抑えます。"
   },
+  "movableButton": {
+    "message": "動画ボタンを移動できるようにする"
+  },
+  "movableButtonHint": {
+    "message": "プレーヤー自体のボタンに重ならない場所へドラッグします。位置はサイトごとに記憶されます。"
+  },
+  "savedPositions": {
+    "message": "保存したボタンの位置"
+  },
+  "savedPositionsHint": {
+    "message": "動画ボタンを移動したサイト。"
+  },
+  "removeSelected": {
+    "message": "選択したものを削除"
+  },
+  "dragToMove": {
+    "message": "ドラッグして移動"
+  },
   "bypassKey": {
     "message": "取り込みをスキップするキー"
   },
@@ -392,26 +410,5 @@
   },
   "openPrismWeb": {
     "message": "Prism Web を開く"
-  },
-  "rememberPosition": {
-    "message": "このサイトでボタンの位置を記憶"
-  },
-  "rememberPositionUnavailable": {
-    "message": "このページでは利用できません"
-  },
-  "savedPositions": {
-    "message": "保存したボタンの位置"
-  },
-  "savedPositionsHint": {
-    "message": "動画ボタンを動かした位置を Prism が記憶しているサイトです。"
-  },
-  "noSavedPositions": {
-    "message": "保存された位置はまだありません。"
-  },
-  "removeSelected": {
-    "message": "選択したものを削除"
-  },
-  "positionOff": {
-    "message": "オフ"
   }
 }

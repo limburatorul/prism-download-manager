@@ -6,6 +6,7 @@ import { ConnectionLanes, FileMap, FileTile, PeerLanes, PieceMap, ProgressBar, S
 import { WindowFrame } from "../components/WindowFrame";
 import { Icon } from "../design/icons";
 import { api, inTauri, webMode } from "../lib/api";
+import { useThrottledStore } from "../lib/asleep";
 import { formatBytes, formatDuration, formatSpeed } from "../lib/format";
 import { t, tr } from "../lib/i18n";
 import { canPause, formatPct, progressOf, statusView, toggledSpeedLimit } from "../lib/present";
@@ -13,13 +14,14 @@ import { useApp } from "../lib/store";
 import { attempt } from "../lib/ui";
 import { formatRange, ltr } from "../lib/videoPart";
 import { copyText, win } from "../lib/win";
-import { uiZoom } from "../lib/zoom";
+import { windowScale } from "../lib/zoom";
 
 export default function DetailsWindow({ id }: { id: string }) {
   const item = useApp((s) => s.items[id]);
-  const progress = useApp((s) => s.progress[id]);
+  // Twice a second is plenty for a window that stays open while the download runs (#396).
+  const progress = useThrottledStore(useApp, (s) => s.progress[id], SHOW_EVERY_MS);
   const settings = useApp((s) => s.settings);
-  const details = useItemDetails(id, 500);
+  const details = useItemDetails(id, SHOW_EVERY_MS);
   const [pinned, setPinned] = useState(false);
   const [limitDraft, setLimitDraft] = useState<number | null>(null);
   // Like Windows Explorer's copy dialog: "Fewer details" keeps the progress and hides the
@@ -69,6 +71,27 @@ export default function DetailsWindow({ id }: { id: string }) {
   const speed = progress?.speed ?? 0;
   const samples = history.length ? [...history.slice(0, -1), speed || history[history.length - 1]] : [];
   const avg = history.length ? history.reduce((a, b) => a + b, 0) / history.length : 0;
+
+  const speedPanel = (
+    <>
+      <SpeedChart samples={samples} height={150} />
+      <div className="sstats">
+        <div className="sstat">
+          <div className="k">{t("Now")}</div>
+          <div className="v tnum">{formatSpeed(speed)}</div>
+        </div>
+        <div className="sstat">
+          <div className="k">{t("Average")}</div>
+          <div className="v tnum">{formatSpeed(avg)}</div>
+        </div>
+        <div className="sstat">
+          <div className="k">{t("Peak")}</div>
+          <div className="v tnum">{formatSpeed(Math.max(0, ...history))}</div>
+        </div>
+      </div>
+    </>
+  );
+  const connectionsName = isTorrent ? t("Peers") : t("Connections");
 
   const setLimit = (bps: number) => {
     setLimitDraft(bps);
@@ -177,7 +200,7 @@ export default function DetailsWindow({ id }: { id: string }) {
       {!fewer && (
         <div className={`panel${speedDetails ? "" : " panel--single"}`}>
           <div className="panel__conn">
-            <div className="ph">{isTorrent ? t("Peers") : t("Connections")}</div>
+            <div className="ph">{connectionsName}</div>
             {status === "completed" ? (
               <p className="lanes__empty">{t("Download complete.")}</p>
             ) : isTorrent ? (
@@ -191,21 +214,7 @@ export default function DetailsWindow({ id }: { id: string }) {
               <div className="ph">
                 {t("Speed")} <span>{t("last 60 s")}</span>
               </div>
-              <SpeedChart samples={samples} height={150} />
-              <div className="sstats">
-                <div className="sstat">
-                  <div className="k">{t("Now")}</div>
-                  <div className="v tnum">{formatSpeed(speed)}</div>
-                </div>
-                <div className="sstat">
-                  <div className="k">{t("Average")}</div>
-                  <div className="v tnum">{formatSpeed(avg)}</div>
-                </div>
-                <div className="sstat">
-                  <div className="k">{t("Peak")}</div>
-                  <div className="v tnum">{formatSpeed(Math.max(0, ...history))}</div>
-                </div>
-              </div>
+              {speedPanel}
             </div>
           )}
         </div>
@@ -275,6 +284,9 @@ export default function DetailsWindow({ id }: { id: string }) {
   );
 }
 
+/** How often the window shows the download's progress and details. */
+const SHOW_EVERY_MS = 500;
+
 const FEWER_KEY = "prism.details.fewer";
 const SPEED_KEY = "prism.details.speed";
 const HEIGHT_KEY = "prism.details.height";
@@ -308,7 +320,7 @@ function saveFewer(kind: string, on: boolean) {
 
 /** Fewer details: the window shrinks to its content and keeps its full height to grow back to. */
 function useFitDetails(kind: string, fewer: boolean, speedDetails: boolean, ready: boolean, shape: string) {
-  const zoom = useApp((s) => uiZoom(s.settings));
+  const zoom = useApp((s) => windowScale(s.settings));
   // Keep the expanded height when collapsing, and restore it when expanding. Showing the
   // speed chart also raises the minimum height so its statistics stay above the footer.
   const was = useRef<{ fewer: boolean; speedDetails: boolean } | null>(null);

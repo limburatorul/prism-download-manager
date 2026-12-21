@@ -63,6 +63,7 @@ export const DEFAULT_VIDEO_SITES = [
   'ted.com',
   'odysee.com',
   'linkedin.com',
+  'kick.com',
 ];
 
 export const DEFAULT_SETTINGS: CaptureSettings = {
@@ -141,6 +142,11 @@ export interface StoredState {
   remoteUrl: string;
   /** Bearer token sent to that server; stored locally, never logged. */
   remoteToken: string;
+  /**
+   * The app's language setting (`"fa"`, `"de"`, …; `""` = it follows the system), told in its `hello`
+   * reply. The extension's own texts follow it; unknown = the browser's language.
+   */
+  language?: string;
 }
 
 export const STATE_KEY = 'prism.state';
@@ -160,5 +166,6 @@ export function normalizeState(raw: unknown): StoredState {
     remoteUrl: normalizeRemoteUrl(r.remoteUrl),
     remoteToken: normalizeRemoteToken(r.remoteToken),
     ...(typeof r.appVersion === 'string' ? { appVersion: r.appVersion } : {}),
+    ...(typeof r.language === 'string' ? { language: r.language } : {}),
   };
 }
