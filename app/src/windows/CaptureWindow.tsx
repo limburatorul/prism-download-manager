@@ -21,6 +21,8 @@ import type { CaptureInfo, HeaderTest, StartMode } from "../lib/types";
 import { attempt } from "../lib/ui";
 import { copyText, pickFolder, readClipboardText, win } from "../lib/win";
 
+// "Remember this folder" ticked last time (#456).
+const REMEMBER_KEY = "prism.capture.rememberFolder";
 const ZIP_TYPES = new Set(["application/zip", "application/x-zip-compressed", "application/x-zip"]);
 
 /** A ZIP over HTTP(S): its list of files can be read before downloading it. */
@@ -50,7 +52,12 @@ export default function CaptureWindow({ id }: { id: string }) {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [conflict, setConflict] = useState<"rename" | "overwrite">("rename");
-  const [remember, setRemember] = useState(false);
+  // Stays ticked from one download to the next (#456).
+  const [remember, setRememberState] = useState(() => globalThis.localStorage?.getItem(REMEMBER_KEY) === "1");
+  const setRemember = (v: boolean) => {
+    setRememberState(v);
+    globalThis.localStorage?.setItem(REMEMBER_KEY, v ? "1" : "0");
+  };
   // "Put it in its own folder" (#223): Downloads/Example/Example.zip.
   const [ownFolder, setOwnFolder] = useState(false);
   // "Open when finished" (#391): as Settings › Downloads says for the type, until ticked here.

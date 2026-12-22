@@ -1677,5 +1677,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism indirmeden önce her dosyanın boyutunu sorar; görev çubuğu da indirmenin ilerlemesini gösterir.",
   "A sound for new downloads": "Yeni indirmeler için bir ses",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "Ayarlar › Bildirimler ve sesler bölümünden açın. Sesler artık Prism sistem tepsisindeyken de çalıyor.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Daha güvenli torrentler ve biten dosyalar, daha kolay kuyruklar ve bağlantı listelerinde boyutlar."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Daha güvenli torrentler ve biten dosyalar, daha kolay kuyruklar ve bağlantı listelerinde boyutlar.",
+  "Torrent folder": "Torrent klasörü",
+  "By category, like other downloads": "Diğer indirmeler gibi kategoriye göre"
 }

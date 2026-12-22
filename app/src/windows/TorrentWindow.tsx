@@ -29,7 +29,9 @@ export default function TorrentWindow({ source, itemId }: { source?: string; ite
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [category, setCategory] = useState("other");
-  const [dir, setDir] = useState(() => folderFor("other", useApp.getState().settings?.downloads.defaultDir ?? ""));
+  // Torrents' own folder (#456) when set, else the category's.
+  const torrentDir = useApp.getState().settings?.downloads.torrentDir || "";
+  const [dir, setDir] = useState(() => torrentDir || folderFor("other", useApp.getState().settings?.downloads.defaultDir ?? ""));
   const [free, setFree] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   // What a download rule chose (#220): its name, and the queue the torrent goes to.
@@ -233,7 +235,7 @@ export default function TorrentWindow({ source, itemId }: { source?: string; ite
                     value={category}
                     onChange={(v) => {
                       setCategory(v);
-                      if (!dirTouched.current) setDir(folderFor(v, dir));
+                      if (!dirTouched.current && !torrentDir) setDir(folderFor(v, dir));
                     }}
                     options={categories.map((c) => ({ value: c.id, label: displayName(c.name), icon: categoryIcon(c) }))}
                   />

@@ -304,6 +304,8 @@ export interface Settings {
     secondaryAction: SecondaryDownloadAction;
     defaultDir: string;
     useCategoryFolders: boolean;
+    /** Torrents' own folder (#456); null → by category like the rest. */
+    torrentDir?: string | null;
     defaultConnections: number;
     maxConnections: number;
     conflict: ConflictAction;

@@ -1653,5 +1653,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism menanyakan ukuran setiap file sebelum mengunduh, dan bilah tugas menampilkan kemajuan unduhan.",
   "A sound for new downloads": "Suara untuk unduhan baru",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "Aktifkan di Pengaturan › Notifikasi & suara. Suara kini juga diputar saat Prism berada di baki sistem.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Torrent dan file yang selesai lebih aman, antrean lebih mudah, dan ukuran di daftar tautan."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Torrent dan file yang selesai lebih aman, antrean lebih mudah, dan ukuran di daftar tautan.",
+  "Torrent folder": "Folder torrent",
+  "By category, like other downloads": "Menurut kategori, seperti unduhan lain"
 }

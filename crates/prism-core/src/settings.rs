@@ -397,6 +397,8 @@ pub struct Downloads {
     pub default_dir: PathBuf,
     /// Put files into per-category sub-folders (Video, Music, ...).
     pub use_category_folders: bool,
+    /// Where torrents go, apart from other downloads (#456); `None` → by category as the rest.
+    pub torrent_dir: Option<PathBuf>,
     pub secondary_action: SecondaryDownloadAction,
     pub default_connections: u8,
     pub max_connections: u8,
@@ -459,6 +461,7 @@ impl Default for Downloads {
         Self {
             default_dir: crate::paths::default_download_dir(),
             use_category_folders: true,
+            torrent_dir: None,
             secondary_action: SecondaryDownloadAction::default(),
             default_connections: 8,
             max_connections: 32,

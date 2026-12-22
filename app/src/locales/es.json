@@ -1701,5 +1701,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism pregunta cuánto ocupa cada archivo antes de descargar, y la barra de tareas muestra el progreso de una descarga.",
   "A sound for new downloads": "Un sonido para las descargas nuevas",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "Actívalo en Ajustes › Notificaciones y sonidos. Ahora los sonidos también suenan con Prism en la bandeja.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Torrents y archivos terminados más seguros, colas más fáciles y tamaños en las listas de enlaces."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Torrents y archivos terminados más seguros, colas más fáciles y tamaños en las listas de enlaces.",
+  "Torrent folder": "Carpeta de torrents",
+  "By category, like other downloads": "Por categoría, como las demás descargas"
 }

@@ -1677,5 +1677,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Το Prism ρωτά πόσο μεγάλο είναι κάθε αρχείο πριν από τη λήψη, και η γραμμή εργασιών δείχνει την πρόοδο μιας λήψης.",
   "A sound for new downloads": "Ήχος για νέες λήψεις",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "Ενεργοποιήστε τον στις Ρυθμίσεις › Ειδοποιήσεις και ήχοι. Οι ήχοι ακούγονται πλέον και όταν το Prism βρίσκεται στην περιοχή ειδοποιήσεων.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Ασφαλέστερα torrent και ολοκληρωμένα αρχεία, ευκολότερες ουρές και μεγέθη στις λίστες συνδέσμων."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Ασφαλέστερα torrent και ολοκληρωμένα αρχεία, ευκολότερες ουρές και μεγέθη στις λίστες συνδέσμων.",
+  "Torrent folder": "Φάκελος torrent",
+  "By category, like other downloads": "Ανά κατηγορία, όπως οι άλλες λήψεις"
 }

@@ -1653,5 +1653,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism はダウンロード前に各ファイルのサイズを確認し、タスクバーにはダウンロードの進行状況が表示されます。",
   "A sound for new downloads": "新しいダウンロードの通知音",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "「設定 › 通知とサウンド」でオンにできます。Prism がトレイにあるときも音が鳴るようになりました。",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "torrent と完了ファイルがより安全に、キューはより使いやすく、リンク一覧にはサイズを表示。"
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "torrent と完了ファイルがより安全に、キューはより使いやすく、リンク一覧にはサイズを表示。",
+  "Torrent folder": "トレントのフォルダー",
+  "By category, like other downloads": "ほかのダウンロードと同じくカテゴリ別"
 }

@@ -495,6 +495,18 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
                 </button>
               )}
             </Row>
+            <Row title={t("Torrent folder")} hint={s.downloads.torrentDir || t("By category, like other downloads")}>
+              {!webMode && (
+                <button type="button" className="btn" onClick={() => void pickFolder(s.downloads.torrentDir || s.downloads.defaultDir).then((p) => p && save({ downloads: { torrentDir: p } }))}>
+                  <Icon name="folder-open" size={15} /> {t("Change…")}
+                </button>
+              )}
+              {s.downloads.torrentDir && (
+                <button type="button" className="btn" onClick={() => save({ downloads: { torrentDir: null } })}>
+                  {t("Clear")}
+                </button>
+              )}
+            </Row>
             <Toggle title={t("Sort into category folders")} hint={t("Video → Downloads\\Video, Programs → Downloads\\Programs …")} value={s.downloads.useCategoryFolders} onChange={(v) => save({ downloads: { useCategoryFolders: v } })} />
             <Row title={t("When the file already exists")}>
               <Select

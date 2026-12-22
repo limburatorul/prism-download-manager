@@ -1677,5 +1677,7 @@
   "Saved in Settings → Connection. The next link for this site opens with them.": "Պահված է Կայանքներ → Միացում բաժնում։ Այս կայքի հաջորդ հղումը կբացվի դրանցով։",
   "Always use these headers for {host}": "Միշտ օգտագործել այս վերնագրերը {host}-ի համար",
   "Speed Details": "Արագության մանրամասներ",
-  "Pick a finished download in the list to convert it.": "Ընտրեք ավարտված ներբեռնում ցանկում՝ այն փոխակերպելու համար։"
+  "Pick a finished download in the list to convert it.": "Ընտրեք ավարտված ներբեռնում ցանկում՝ այն փոխակերպելու համար։",
+  "Torrent folder": "Թորենթների թղթապանակ",
+  "By category, like other downloads": "Ըստ կատեգորիայի, ինչպես մյուս ներբեռնումները"
 }

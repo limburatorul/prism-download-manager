@@ -101,5 +101,7 @@
   "{count} downloads start again from the beginning, and the new files replace the ones on disk.": {
     "one": "{count} download starts again from the beginning, and the new file replaces the one on disk.",
     "other": "{count} downloads start again from the beginning, and the new files replace the ones on disk."
-  }
+  },
+  "Torrent folder": "Torrent folder",
+  "By category, like other downloads": "By category, like other downloads"
 }

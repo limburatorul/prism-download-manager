@@ -1677,5 +1677,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "ডাউনলোডের আগে Prism প্রতিটি ফাইলের আকার জেনে নেয়, আর টাস্কবারে ডাউনলোডের অগ্রগতি দেখা যায়।",
   "A sound for new downloads": "নতুন ডাউনলোডের শব্দ",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "সেটিংস › বিজ্ঞপ্তি ও শব্দ থেকে চালু করুন। Prism ট্রেতে থাকলেও এখন শব্দ বাজে।",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "আরও নিরাপদ টরেন্ট ও শেষ হওয়া ফাইল, সহজ কিউ এবং লিংকের তালিকায় আকার।"
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "আরও নিরাপদ টরেন্ট ও শেষ হওয়া ফাইল, সহজ কিউ এবং লিংকের তালিকায় আকার।",
+  "Torrent folder": "টরেন্ট ফোল্ডার",
+  "By category, like other downloads": "অন্যান্য ডাউনলোডের মতো, বিভাগ অনুযায়ী"
 }

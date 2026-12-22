@@ -1653,5 +1653,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism 会在下载前查询每个文件的大小，任务栏也会显示下载进度。",
   "A sound for new downloads": "新下载的提示音",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "在“设置 › 通知和声音”中开启。Prism 在托盘中时，声音现在也会播放。",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "种子和已完成的文件更安全，队列更方便，链接列表显示大小。"
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "种子和已完成的文件更安全，队列更方便，链接列表显示大小。",
+  "Torrent folder": "种子文件夹",
+  "By category, like other downloads": "按类别，与其他下载相同"
 }

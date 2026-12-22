@@ -356,6 +356,11 @@ impl Core {
             let save_dir = n
                 .save_dir
                 .clone()
+                .or_else(|| {
+                    (kind == ItemKind::Torrent)
+                        .then(|| settings.downloads.torrent_dir.clone())
+                        .flatten()
+                })
                 .unwrap_or_else(|| self.resolve_save_dir(settings, &category));
             (category, save_dir, None)
         } else {
@@ -2682,6 +2687,14 @@ pub struct Placement {
     pub queue_id: Option<String>,
 }
 
+/// A torrent's placement: a magnet or `.torrent` link, or the `torrent:<name>` the torrent
+/// window asks with for a file.
+fn is_torrent_place(urls: &[Option<&str>]) -> bool {
+    urls.first().copied().flatten().is_some_and(|u| {
+        is_torrent_link(u) || u.trim().to_ascii_lowercase().starts_with("torrent:")
+    })
+}
+
 pub(crate) fn place(
     st: &super::State,
     urls: &[Option<&str>],
@@ -2699,11 +2712,14 @@ pub(crate) fn place(
         .unwrap_or_else(|| categories::classify(&st.categories, file_name));
     let save_dir = match rule.map(|r| r.save_dir.trim()).filter(|d| !d.is_empty()) {
         Some(dir) => PathBuf::from(dir),
-        None => categories::save_dir_for(
-            st.categories.iter().find(|c| c.id == category),
-            &s.default_dir,
-            s.use_category_folders,
-        ),
+        None => match s.torrent_dir.as_ref().filter(|_| is_torrent_place(urls)) {
+            Some(dir) => dir.clone(),
+            None => categories::save_dir_for(
+                st.categories.iter().find(|c| c.id == category),
+                &s.default_dir,
+                s.use_category_folders,
+            ),
+        },
     };
     let queue_id = rule
         .map(|r| r.queue_id.as_str())
@@ -4026,6 +4042,30 @@ mod file_name_tests {
         );
         assert_eq!(name(&[cdn], "src.tar.gz", Some(2 << 20)), None);
         assert_eq!(name(&[cdn], "src.gz", Some(1)), None);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn torrents_go_to_their_own_folder() {
+        // #456
+        let tmp = tempfile::tempdir().unwrap();
+        let core = core_in(tmp.path()).await;
+        let torrents = tmp.path().join("torrents");
+        let iso = |url: &str| core.placement(url, None, "debian.iso", None, None).save_dir;
+        // Not set: by category, as before.
+        assert_ne!(iso("magnet:?xt=urn:btih:00"), torrents);
+        core.update_settings(&json!({"downloads": {"torrentDir": torrents}})).unwrap();
+        assert_eq!(iso("magnet:?xt=urn:btih:00"), torrents);
+        assert_eq!(iso("torrent:debian"), torrents);
+        assert_eq!(iso("https://x.example.invalid/debian.torrent"), torrents);
+        // Other downloads keep the category folder.
+        assert_ne!(iso("https://x.example.invalid/debian.iso"), torrents);
+        // A rule's folder still wins.
+        let rule = tmp.path().join("rule");
+        core.update_settings(&json!({"downloads": {"rules": [
+            {"name": "Iso", "enabled": true, "files": "iso", "saveDir": rule},
+        ]}}))
+        .unwrap();
+        assert_eq!(iso("magnet:?xt=urn:btih:00"), rule);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

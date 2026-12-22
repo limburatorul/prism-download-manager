@@ -1725,5 +1725,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism узнаёт размер каждого файла до загрузки, а на панели задач виден ход загрузки.",
   "A sound for new downloads": "Звук для новых загрузок",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "Включается в Настройки › Уведомления и звуки. Теперь звуки слышны и когда Prism свёрнут в трей.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Надёжнее торренты и готовые файлы, удобнее очереди и размеры в списках ссылок."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Надёжнее торренты и готовые файлы, удобнее очереди и размеры в списках ссылок.",
+  "Torrent folder": "Папка для торрентов",
+  "By category, like other downloads": "По категориям, как другие загрузки"
 }

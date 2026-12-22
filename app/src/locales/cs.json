@@ -1725,5 +1725,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism před stažením zjistí velikost každého souboru a na hlavním panelu je vidět průběh stahování.",
   "A sound for new downloads": "Zvuk při novém stahování",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "Zapnete ho v Nastavení › Oznámení a zvuky. Zvuky teď hrají, i když je Prism jen v oznamovací oblasti.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Spolehlivější torrenty a hotové soubory, pohodlnější fronty a velikosti v seznamu odkazů."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Spolehlivější torrenty a hotové soubory, pohodlnější fronty a velikosti v seznamu odkazů.",
+  "Torrent folder": "Složka pro torrenty",
+  "By category, like other downloads": "Podle kategorie, jako ostatní stahování"
 }

@@ -1677,5 +1677,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism پیش از دانلود اندازهٔ هر فایل را می‌پرسد و نوار وظیفه پیشرفت دانلود را نشان می‌دهد.",
   "A sound for new downloads": "صدایی برای دانلودهای جدید",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "آن را در تنظیمات › اعلان‌ها و صداها روشن کنید. حالا وقتی Prism در سینی سیستم است هم صداها پخش می‌شوند.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "تورنت‌ها و فایل‌های کامل‌شدهٔ امن‌تر، صف‌های راحت‌تر و اندازه‌ها در فهرست پیوندها."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "تورنت‌ها و فایل‌های کامل‌شدهٔ امن‌تر، صف‌های راحت‌تر و اندازه‌ها در فهرست پیوندها.",
+  "Torrent folder": "پوشهٔ تورنت",
+  "By category, like other downloads": "بر اساس دسته، مانند بقیهٔ دانلودها"
 }

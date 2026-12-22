@@ -1653,5 +1653,7 @@
   "Prism asks how big each file is before you download, and the taskbar shows a download's progress.": "Prism hỏi kích thước từng tệp trước khi tải, và thanh tác vụ hiển thị tiến độ tải.",
   "A sound for new downloads": "Âm thanh cho bản tải mới",
   "Turn it on in Settings › Notifications & sounds. Sounds now also play while Prism is in the tray.": "Bật trong Cài đặt › Thông báo & âm thanh. Giờ âm thanh cũng phát khi Prism ở khay hệ thống.",
-  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Torrent và tệp đã tải xong an toàn hơn, hàng đợi dễ dùng hơn và kích thước trong danh sách liên kết."
+  "Safer torrents and finished files, easier queues, and sizes in lists of links.": "Torrent và tệp đã tải xong an toàn hơn, hàng đợi dễ dùng hơn và kích thước trong danh sách liên kết.",
+  "Torrent folder": "Thư mục torrent",
+  "By category, like other downloads": "Theo danh mục, như các tệp tải về khác"
 }
