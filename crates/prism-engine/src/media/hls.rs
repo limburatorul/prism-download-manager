@@ -315,7 +315,7 @@ pub(crate) fn build_track(
             let url = join(&m.uri)?;
             let range = m.byte_range.as_ref().map(|r| {
                 let start = r.offset.unwrap_or(0);
-                (start, start + r.length)
+                (start, start.saturating_add(r.length))
             });
             if map.as_ref() != Some(&(url.clone(), range)) {
                 map = Some((url.clone(), range));
@@ -353,7 +353,7 @@ pub(crate) fn build_track(
             let start = r
                 .offset
                 .unwrap_or_else(|| last_end.get(&url).copied().unwrap_or(0));
-            (start, start + r.length)
+            (start, start.saturating_add(r.length))
         });
         if let Some((_, end)) = range {
             last_end.insert(url.clone(), end);

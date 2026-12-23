@@ -125,10 +125,12 @@ impl HostLimits {
         }
     }
 
-    /// Records that `host` accepts at most `connections` simultaneous connections.
+    /// Records that `host` accepts at most `connections` simultaneous connections of one
+    /// download, or as many as all downloads have open now.
     pub(crate) fn record(&self, host: &str, connections: usize) {
         let mut g = self.lock();
-        g.entry(host.to_string()).or_default().learned = Some((connections.max(1), Instant::now()));
+        let e = g.entry(host.to_string()).or_default();
+        e.learned = Some((connections.max(e.connected).max(1), Instant::now()));
         drop(g);
         self.changed.notify_waiters();
     }

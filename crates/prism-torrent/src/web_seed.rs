@@ -296,7 +296,9 @@ fn http_client(allow_loopback: bool) -> reqwest::Result<Client> {
                 attempt.error("disallowed web seed redirect")
             }
         }))
-        .timeout(Duration::from_secs(30))
+        // Not for the whole piece: up to 16 MB, a slow mirror needs longer.
+        .connect_timeout(Duration::from_secs(30))
+        .read_timeout(Duration::from_secs(30))
         .no_gzip()
         .no_brotli()
         .no_deflate()

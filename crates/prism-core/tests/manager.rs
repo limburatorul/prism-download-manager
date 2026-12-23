@@ -1010,15 +1010,15 @@ async fn stale_extension_reminder_follows_the_install_type() {
     core.handle(hello("1.0.0", None)).await;
     assert_eq!(core.extension_install_type(), None);
     assert!(core.extension_outdated());
-    // The app's own version is never outdated; what was seen last is kept across a restart.
-    core.handle(hello(prism_core::APP_VERSION, Some("development")))
+    // The one this version ships is never outdated; what was seen last is kept across a restart.
+    core.handle(hello(prism_core::EXTENSION_VERSION, Some("development")))
         .await;
     assert!(!core.extension_outdated());
     core.shutdown().await;
     let core = core_in(tmp.path()).await;
     assert_eq!(
         core.extension_version().as_deref(),
-        Some(prism_core::APP_VERSION)
+        Some(prism_core::EXTENSION_VERSION)
     );
     assert_eq!(
         core.extension_install_type().as_deref(),
@@ -2309,7 +2309,7 @@ async fn downloading_again_while_it_runs_finishes() {
         .clone();
     for _ in 0..4 {
         wait_downloaded(&core, &id, 256 << 10).await;
-        core.redownload(&id).unwrap();
+        core.redownload(&id).await.unwrap();
     }
     wait_downloaded(&core, &id, 1 << 20).await;
     assert!(
@@ -2320,4 +2320,109 @@ async fn downloading_again_while_it_runs_finishes() {
     assert_eq!(sha256_file(&path), expected_sha256(42, size));
     let left = std::fs::read_dir(tmp.path().join("dl")).unwrap().count();
     assert_eq!(left, 1, "nothing unfinished stays behind");
+}
+
+/// A download that never finished doesn't own the file that has its name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_failed_download_leaves_a_file_of_its_name_alone() {
+    let server = TestServer::start(ServerConfig::default()).await.unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let mut rx = core.subscribe();
+    let theirs = tmp.path().join("dl").join("report.pdf");
+    std::fs::create_dir_all(theirs.parent().unwrap()).unwrap();
+    std::fs::write(&theirs, "mine").unwrap();
+    let new = NewItem {
+        url: server.url("/missing/report.pdf"),
+        file_name: Some("report.pdf".into()),
+        ..Default::default()
+    };
+    let id = core.add_items(vec![new], StartMode::Now).unwrap()[0]
+        .id
+        .clone();
+    for again in [true, false] {
+        wait_event(&mut rx, 30, |ev| match ev {
+            CoreEvent::Failed(item) if item.id == id => Some(()),
+            _ => None,
+        })
+        .await;
+        if again {
+            core.redownload(&id).await.unwrap();
+        }
+    }
+    core.delete_items(&[id], true, true).await.unwrap();
+    assert_eq!(std::fs::read_to_string(&theirs).unwrap(), "mine");
+}
+
+/// Moving a finished download never replaces a file that is already there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn moving_a_download_does_not_overwrite() {
+    let server = TestServer::start(ServerConfig::default()).await.unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let mut rx = core.subscribe();
+    let new = NewItem {
+        url: server.url("/file/setup.exe?size=20000&seed=1"),
+        ..Default::default()
+    };
+    let id = core.add_items(vec![new], StartMode::Now).unwrap()[0]
+        .id
+        .clone();
+    let from = wait_completed(&mut rx, &id).await;
+    let to = tmp.path().join("b");
+    std::fs::create_dir_all(&to).unwrap();
+    std::fs::write(to.join("setup.exe"), "other").unwrap();
+    assert_eq!(core.move_to_folder(std::slice::from_ref(&id), &to), (0, 1));
+    assert!(from.exists());
+    assert_eq!(core.item(&id).unwrap().path(), from);
+    assert_eq!(
+        std::fs::read_to_string(to.join("setup.exe")).unwrap(),
+        "other"
+    );
+}
+
+/// Pausing the last download of a queue stops the queue; it hasn't finished. Closed while it
+/// runs, a queue isn't running at the next start, unless its downloads continue.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_queue_paused_or_closed_is_not_finished_nor_running() {
+    let server = TestServer::start(ServerConfig::default()).await.unwrap();
+    let running = |core: &Core| core.queues().iter().any(|q| q.id == "main" && q.running);
+    let tmp = tempfile::tempdir().unwrap();
+    let core = core_in(tmp.path()).await;
+    let new = NewItem {
+        url: server.url("/file/p.bin?size=4194304&seed=5&throttle=65536"),
+        ..Default::default()
+    };
+    let id = core
+        .add_items(vec![new], StartMode::Queue("main".into()))
+        .unwrap()[0]
+        .id
+        .clone();
+    let mut rx = core.subscribe();
+    core.start_queue("main");
+    wait_downloaded(&core, &id, 1).await;
+    assert!(running(&core));
+    core.pause_items(std::slice::from_ref(&id));
+    wait_paused(&core, &id).await;
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert!(!running(&core));
+    while let Ok(ev) = rx.try_recv() {
+        assert!(!matches!(ev, CoreEvent::QueueFinished { .. }));
+    }
+    core.shutdown().await;
+
+    for continues in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        close_with_one_waiting(tmp.path(), &server, continues).await;
+        let core = core_in(tmp.path()).await;
+        assert_eq!(running(&core), continues);
+        core.shutdown().await;
+    }
+}
+
+#[test]
+fn the_shipped_extension_version_is_known() {
+    let package: serde_json::Value =
+        serde_json::from_str(include_str!("../../../extension/package.json")).unwrap();
+    assert_eq!(package["version"], prism_core::EXTENSION_VERSION);
 }

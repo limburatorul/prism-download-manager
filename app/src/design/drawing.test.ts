@@ -20,6 +20,9 @@ const rule = (css: string, selector: string): string => {
 // and looped its shimmer at 60 frames a second.
 describe("drawing only what changes (#396)", () => {
   it("download windows loop nothing and tween nothing", () => {
+    // The stripes are where the rule below turns them off (they had moved to .progress::after).
+    expect(rule(base, '.progress[data-state="active"] .progress__fill::after')).toContain("animation: prism-stripes");
+    expect(base).not.toContain('.progress[data-state="active"]::after');
     expect(rule(base, 'html:not([data-window="main"]) .progress[data-state="active"] .progress__fill::after')).toContain("display: none");
     expect(rule(base, 'html:not([data-window="main"]) .status-dot--live')).toContain("animation: none");
     for (const part of [".progress__fill", ".lane__fill", ".lane__head", ".segbar__seg::before"]) {

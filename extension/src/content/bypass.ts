@@ -39,6 +39,8 @@ function linkFrom(e: Event): string | undefined {
 }
 
 function onPointer(e: MouseEvent): void {
+  // Not a click the page made up.
+  if (!e.isTrusted) return;
   if (key === 'none' || !held(e)) return;
   const url = linkFrom(e);
   const now = Date.now();

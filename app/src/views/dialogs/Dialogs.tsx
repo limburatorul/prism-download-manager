@@ -244,9 +244,11 @@ function RuleDialog({ open, index, onClose }: { open: boolean; index?: number; o
       <Field label={t("Save folder")} hint={t("Leave empty to keep the category's folder.")}>
         <div className="withbtn">
           <TextField value={r.saveDir} onChange={(saveDir) => edit({ saveDir })} icon="folder" label={t("Save folder")} placeholder={t("Default folder")} />
-          <button type="button" className="btn" onClick={() => void browse(r.saveDir, (saveDir) => edit({ saveDir }))}>
-            {t("Browse…")}
-          </button>
+          {!webMode && (
+            <button type="button" className="btn" onClick={() => void browse(r.saveDir, (saveDir) => edit({ saveDir }))}>
+              {t("Browse…")}
+            </button>
+          )}
         </div>
       </Field>
       <div className="row2">

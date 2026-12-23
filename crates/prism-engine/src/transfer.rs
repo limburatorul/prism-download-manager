@@ -58,7 +58,10 @@ pub(crate) fn prepare_destination(
         _ => suggested_name.to_string(),
     };
     match dest.conflict {
-        ConflictPolicy::Overwrite => {
+        // Not over a file another download is writing: that one gets a name of its own (below).
+        ConflictPolicy::Overwrite
+            if !crate::parts::in_use(&part_path_for(&dest.dir.join(&name), suffix)) =>
+        {
             let final_path = dest.dir.join(&name);
             let part_path = part_path_for(&final_path, suffix);
             let file = storage::create_part_file(&part_path, size, false).map_err(io_err)?;
@@ -89,7 +92,7 @@ pub(crate) fn prepare_destination(
                 file,
             })
         }
-        ConflictPolicy::Rename => {
+        ConflictPolicy::Rename | ConflictPolicy::Overwrite => {
             // `create_new` on the part file claims the name atomically even when several
             // downloads pick the same name at the same moment.
             for _ in 0..64 {

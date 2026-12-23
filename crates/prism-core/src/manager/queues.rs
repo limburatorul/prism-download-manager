@@ -82,7 +82,7 @@ impl Core {
             .any(|q| q.id == id && q.running)
     }
 
-    fn save_queues(&self) {
+    pub(super) fn save_queues(&self) {
         let queues = self.queues();
         for q in &queues {
             if let Err(e) = self.0.db.upsert_queue(q) {
@@ -378,6 +378,16 @@ impl Core {
                 })
                 .collect();
             held.sort_by_key(|i| i.added_at);
+            // No more than there's room for: `start_items` counts the whole list for each.
+            let limit = st.settings.downloads.max_simultaneous as usize;
+            if limit > 0 {
+                let running = st
+                    .items
+                    .values()
+                    .filter(|i| i.status.is_active() || st.jobs.contains_key(&i.id))
+                    .count();
+                held.truncate(limit.saturating_sub(running));
+            }
             out.extend(held.into_iter().map(|i| i.id.clone()));
             out
         };

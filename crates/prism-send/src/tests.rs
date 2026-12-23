@@ -798,3 +798,45 @@ async fn only_a_proof_makes_a_favourite_and_moves_it() {
     let d = entry(&v, &fp).unwrap();
     assert!(d.favourite && d.verified && d.port == t.port(), "{d:?}");
 }
+
+/// A sender whose app closes, while we decide or once accepted, doesn't keep others out.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_sender_that_vanishes_keeps_nobody_out() {
+    let mut b = node("Blue Beam", |_| {}).await;
+    let client = || {
+        reqwest::Client::builder()
+            .danger_accept_invalid_certs(true)
+            .no_proxy()
+            .build()
+            .unwrap()
+    };
+    let url = format!("https://127.0.0.1:{}{API}/prepare-upload", b.port());
+    let body = serde_json::json!({
+        "info": {"alias": "Phone", "version": "2.1", "fingerprint": "X5"},
+        "files": {"f": {"id": "f", "fileName": "f.bin", "size": 9, "fileType": "application/octet-stream"}}
+    });
+    // Gone before the answer.
+    let post = tokio::spawn(client().post(&url).json(&body).send());
+    let req = b.request().await;
+    post.abort();
+    let id = req.id.clone();
+    b.wait("the request to close", move |e| match e {
+        SendEvent::RequestClosed { id: rid, .. } if *rid == id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(b.svc.pending_request().is_none());
+    // Accepted, then nothing comes.
+    let post = client().post(&url).json(&body).send();
+    let (resp, req) = tokio::join!(post, async {
+        let r = b.request().await;
+        b.svc.respond(&r.id, true, None);
+        r
+    });
+    assert_eq!(resp.unwrap().status(), 200);
+    assert_eq!(b.transfer_over(&req.id).await.state, TransferState::Failed);
+    // The next one is asked about.
+    let post = tokio::spawn(client().post(&url).json(&body).send());
+    b.request().await;
+    post.abort();
+}

@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 
 use reqwest::header::{self, HeaderMap};
 use serde::{Deserialize, Serialize};
+use tokio::io::AsyncWriteExt;
 use url::Url;
 
 use crate::backoff::Backoff;
@@ -619,8 +620,16 @@ impl Fetch {
         Ok(key)
     }
 
-    /// Downloads one segment into memory (rate limited), decrypting if needed.
-    async fn download(&self, seg: &MediaSegment) -> Result<Vec<u8>, EngineError> {
+    /// Downloads one segment (rate limited), decrypting if needed, and returns its last bytes: a
+    /// long one that isn't encrypted (a whole track can be one segment) goes to `tmp` meanwhile,
+    /// opened in `file` then, instead of staying in memory.
+    async fn download(
+        &self,
+        seg: &MediaSegment,
+        tmp: &Path,
+        file: &mut Option<tokio::fs::File>,
+    ) -> Result<Vec<u8>, EngineError> {
+        *file = None;
         let mut resp = self.headers.get(&self.client, &seg.url, seg.range).await?;
         let status = resp.status().as_u16();
         let skip = match (status, seg.range) {
@@ -641,7 +650,9 @@ impl Fetch {
             (s, _) => return Err(EngineError::Http { status: s }),
         };
         let want = seg.range.map(|(a, b)| b - a);
-        let mut data = Vec::with_capacity(want.unwrap_or(1 << 20) as usize);
+        // The length is the playlist's word: only a start, whatever it says.
+        let mut data = Vec::with_capacity(want.unwrap_or(1 << 20).min(1 << 20) as usize);
+        let mut got = 0u64;
         let mut seen = 0u64;
         loop {
             let chunk = tokio::time::timeout(self.read_timeout, resp.chunk())
@@ -661,21 +672,32 @@ impl Fetch {
             }
             if lo < hi {
                 data.extend_from_slice(&chunk[lo..hi]);
+                got += (hi - lo) as u64;
                 self.progress
                     .downloaded
                     .fetch_add((hi - lo) as u64, Ordering::Relaxed);
             }
-            if want.is_some_and(|w| data.len() as u64 >= w) {
+            if want.is_some_and(|w| got >= w) {
                 break;
+            }
+            if seg.key.is_none() && data.len() >= SPILL {
+                let io = |e: std::io::Error| EngineError::from_io(&e, SPILL as u64);
+                if file.is_none() {
+                    *file = Some(tokio::fs::File::create(tmp).await.map_err(io)?);
+                }
+                if let Some(f) = file {
+                    f.write_all(&data).await.map_err(io)?;
+                    // Or a failed write (a full disk) would go unseen.
+                    f.flush().await.map_err(io)?;
+                }
+                data.clear();
             }
         }
         if let Some(w) = want
-            && (data.len() as u64) < w
+            && got < w
         {
             // Undo the partial accounting: the segment will be fetched again.
-            self.progress
-                .downloaded
-                .fetch_sub(data.len() as u64, Ordering::Relaxed);
+            self.progress.downloaded.fetch_sub(got, Ordering::Relaxed);
             return Err(EngineError::network("media segment truncated"));
         }
         if let Some(k) = &seg.key {
@@ -706,9 +728,12 @@ impl Fetch {
             self.progress.start(global);
             let mut backoff = Backoff::default();
             let mut attempt = 0u32;
+            let path = seg_file(&self.work_dir, global);
+            let tmp = path.with_extension("tmp");
+            let mut file = None;
             let data = loop {
                 let r = tokio::select! {
-                    r = self.download(&seg) => r,
+                    r = self.download(&seg, &tmp, &mut file) => r,
                     _ = stop.cancelled() => {
                         self.progress.finish(global, None);
                         return Ok(());
@@ -738,26 +763,38 @@ impl Fetch {
                     }
                 }
             };
-            let path = seg_file(&self.work_dir, global);
-            let len = data.len() as u64;
-            tokio::task::spawn_blocking(move || write_segment(&path, &data))
+            let last = data.len() as u64;
+            let file = match file {
+                Some(f) => Some(f.into_std().await),
+                None => None,
+            };
+            let len = tokio::task::spawn_blocking(move || write_segment(&path, file, &data))
                 .await
                 .map_err(EngineError::internal)?
-                .map_err(|e| EngineError::from_io(&e, len))?;
+                .map_err(|e| EngineError::from_io(&e, last))?;
             self.progress.finish(global, Some(len));
         }
     }
 }
 
-/// Writes a segment file durably: `.tmp` → fsync → rename.
-fn write_segment(path: &Path, data: &[u8]) -> std::io::Result<()> {
+/// Bytes of a segment kept in memory before they go to its file.
+const SPILL: usize = 8 << 20;
+
+/// Writes a segment file durably: `.tmp` → fsync → rename. `file`: the `.tmp`, when it has the
+/// segment's start already. Returns the segment's length.
+fn write_segment(path: &Path, file: Option<std::fs::File>, data: &[u8]) -> std::io::Result<u64> {
     use std::io::Write;
     let tmp = path.with_extension("tmp");
-    let mut f = std::fs::File::create(&tmp)?;
+    let mut f = match file {
+        Some(f) => f,
+        None => std::fs::File::create(&tmp)?,
+    };
     f.write_all(data)?;
     f.sync_data()?;
+    let len = f.metadata()?.len();
     drop(f);
-    std::fs::rename(&tmp, path)
+    std::fs::rename(&tmp, path)?;
+    Ok(len)
 }
 
 /// Concatenates the segments of each track into `track{t}.{ext}` files.
@@ -1098,7 +1135,18 @@ async fn run_inner(
         let tmp = part_path_for(&final_path, ".remux.mp4");
         tokio::select! {
             r = remux::mux(&ffmpeg, &tracks, &tmp) => r.map_err(|e| Box::new((e, state.clone())))?,
-            _ = job.stop.cancelled() => return Err(Box::new((stopped(job), state))),
+            _ = job.stop.cancelled() => {
+                // ffmpeg was just told to stop: on Windows it holds the file a moment longer.
+                for _ in 0..20 {
+                    match std::fs::remove_file(&tmp) {
+                        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                            tokio::time::sleep(Duration::from_millis(50)).await;
+                        }
+                        _ => break,
+                    }
+                }
+                return Err(Box::new((stopped(job), state)));
+            }
         }
         place(&tmp, &final_path, req.destination.conflict)
             .map_err(|e| Box::new((e, state.clone())))?

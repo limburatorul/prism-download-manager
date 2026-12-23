@@ -5,7 +5,7 @@ import { MenuHost } from "./components/MenuHost";
 import { ToastHost } from "./components/ToastHost";
 import { TooltipHost } from "./components/TooltipHost";
 import { useGlassPointer } from "./components/GlassLens";
-import { setCalendar, setLanguage, t } from "./lib/i18n";
+import { loadLanguage, setCalendar, setLanguage, t } from "./lib/i18n";
 import { applyPreviewParams } from "./lib/previewParams";
 import { type Route, parseRoute, routeKey } from "./lib/route";
 import { actions, patchSettings } from "./lib/actions";
@@ -112,7 +112,20 @@ export function App() {
   // Lightweight mode (#396) reduces motion too.
   const reduced = useApp((s) => (s.settings?.appearance.lightweight ? "reduced" : s.settings?.appearance.motion));
   // Set before the views render; changing the language or calendar remounts them in the new one.
-  const lang = setLanguage(useApp((s) => s.settings?.general.language));
+  const chosen = useApp((s) => s.settings?.general.language);
+  // The language shown: the chosen one once its texts are loaded, until then the one before.
+  const [shown, setShown] = useState<{ language: string | undefined } | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    const show = () => current && setShown({ language: chosen });
+    // Texts that can't be loaded show in English.
+    loadLanguage(chosen).then(show, show);
+    return () => {
+      current = false;
+    };
+  }, [ready, chosen]);
+  const lang = setLanguage(shown?.language);
   const cal = setCalendar(useApp((s) => s.settings?.general.calendar));
   useZoomKeys();
   useCoreNotifications();
@@ -132,12 +145,12 @@ export function App() {
 
   // The tray menu and notifications follow the language the main window uses.
   useEffect(() => {
-    if (ready && route.name === "main") void api.setUiLanguage(lang).catch(() => {});
-  }, [ready, route.name, lang]);
+    if (shown && route.name === "main") void api.setUiLanguage(lang).catch(() => {});
+  }, [shown, route.name, lang]);
 
   return (
     <MotionConfig reducedMotion={reduced === "reduced" ? "always" : reduced === "full" ? "never" : "user"}>
-      {ready ? (
+      {ready && shown ? (
         <Suspense fallback={<StartupFrame />}>
           <View key={`${lang}-${cal}:${routeKey(route)}`} route={route} />
         </Suspense>

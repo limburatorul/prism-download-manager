@@ -330,6 +330,9 @@ async fn prepare_upload(
         });
         (rx, id, auto, cancel)
     };
+    // The sender can be gone before the answer (its app closed): this handler is dropped then, and
+    // the request it left kept everyone else out.
+    let mut unanswered = Unanswered(Some((svc.clone(), id.clone())));
     let request = {
         let st = svc.st.lock();
         let mut r = request_of(st.incoming.as_ref().unwrap());
@@ -358,6 +361,8 @@ async fn prepare_upload(
         }
         Decision::Accept(files) => files,
     };
+
+    unanswered.0 = None;
 
     // Accepted: tokens for the chosen files, a transfer to show.
     let mut st = svc.st.lock();
@@ -428,6 +433,7 @@ async fn prepare_upload(
             file_done,
             cancel: cancel.clone(),
             last: (0, Instant::now()),
+            moved: Instant::now(),
             ema: 0.0,
             remote: None,
             target: None,
@@ -441,6 +447,17 @@ async fn prepare_upload(
         files: tokens,
     })
     .into_response()
+}
+
+/// Closes its request when dropped, unless it was accepted.
+struct Unanswered(Option<(Svc, String)>);
+
+impl Drop for Unanswered {
+    fn drop(&mut self) {
+        if let Some((svc, id)) = &self.0 {
+            close_request(svc, id, "cancelled");
+        }
+    }
 }
 
 fn close_request(svc: &Svc, id: &str, reason: &str) {

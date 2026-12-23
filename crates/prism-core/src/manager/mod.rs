@@ -188,6 +188,13 @@ impl Core {
             db.upsert_queue(&main)?;
             queues = vec![main];
         }
+        // Nothing runs yet, so no queue does: one still marked running (Prism closed or died
+        // meanwhile) could not be started, and its stop time ran its finish action.
+        // `continue_items` starts those again whose downloads go on.
+        let were_running: HashSet<String> = queues
+            .iter_mut()
+            .filter_map(|q| std::mem::take(&mut q.running).then(|| q.id.clone()))
+            .collect();
 
         let mut items: HashMap<String, DownloadItem> = HashMap::new();
         // What was running when the app died, to start again with "Continue downloads" (#213).
@@ -303,10 +310,13 @@ impl Core {
             });
         }
         // After an in-app update: continue what was running before the restart.
-        core.resume_after_restart();
+        core.resume_after_restart(&were_running);
         // Closed with downloads running and "Continue downloads when Prism starts" on (#213).
         if core.settings().downloads.continue_on_start {
-            core.continue_items(interrupted);
+            core.continue_items(interrupted, &were_running);
+        }
+        if !were_running.is_empty() {
+            core.save_queues();
         }
         // HLS/DASH need ffmpeg to join video and audio: find it now, not only after an update.
         let c = core.clone();
@@ -368,7 +378,7 @@ impl Core {
         !managed
             && self
                 .extension_version()
-                .is_some_and(|v| capture::version_older(&v, crate::APP_VERSION))
+                .is_some_and(|v| capture::version_older(&v, crate::EXTENSION_VERSION))
     }
 
     pub fn ipc_port(&self) -> Option<u16> {
@@ -579,6 +589,10 @@ impl Core {
             let to_name = patch.file_name.clone().unwrap_or(current.file_name.clone());
             let to = to_dir.join(sanitize_name(&to_name));
             if from.exists() && from != to {
+                // Only the letter case differs: the same file.
+                if to.exists() && path_key(&from) != path_key(&to) {
+                    return Err(anyhow!("{} already exists", to.display()));
+                }
                 std::fs::create_dir_all(&to_dir)?;
                 move_file(&from, &to)?;
             }
@@ -672,10 +686,6 @@ impl Core {
             }
             if let Err(e) = self.start_item(id) {
                 tracing::warn!("start {id}: {e:#}");
-                self.with_item(id, |i| {
-                    i.status = Status::Failed;
-                    i.error = Some(format!("{e:#}"));
-                });
             }
         }
     }
@@ -689,6 +699,7 @@ impl Core {
             .count()
     }
 
+    /// An item that can't start is marked failed.
     pub(crate) fn start_item(&self, id: &str) -> Result<()> {
         let item = {
             let mut st = self.0.state.lock();
@@ -714,13 +725,21 @@ impl Core {
             i.last_try_at = Some(now_ms());
         });
         let job = jobs::spawn(self, &item);
-        {
+        let started = {
             let mut st = self.0.state.lock();
             st.starting.remove(id);
-            st.jobs.insert(id.to_string(), job?);
+            job.map(|job| {
+                st.jobs.insert(id.to_string(), job);
+            })
+        };
+        if let Err(e) = &started {
+            self.with_item(id, |i| {
+                i.status = Status::Failed;
+                i.error = Some(format!("{e:#}"));
+            });
         }
         platform_keep_awake(self);
-        Ok(())
+        started
     }
 
     /// Whether the item has a newer job than `serial`.
@@ -729,7 +748,49 @@ impl Core {
         st.starting.contains(id) || st.jobs.get(id).is_some_and(|j| j.serial() != serial)
     }
 
+    /// Pausing the last downloads a running queue still had stops the queue, as stopping it by
+    /// hand does: it didn't finish, so its finish action (shut down, …) doesn't run.
     pub fn pause_items(&self, ids: &[String]) {
+        let stopped = {
+            let mut st = self.0.state.lock();
+            let paused: HashSet<&String> = ids.iter().collect();
+            let mut had = HashSet::new();
+            let mut left = HashSet::new();
+            for i in st.items.values().filter(|i| {
+                !i.trashed
+                    && (i.status == Status::Queued
+                        || i.status.is_active()
+                        || st.jobs.contains_key(&i.id))
+            }) {
+                if let Some(q) = &i.queue_id {
+                    let set = if paused.contains(&i.id) {
+                        &mut had
+                    } else {
+                        &mut left
+                    };
+                    set.insert(q.clone());
+                }
+            }
+            let stopped: Vec<String> = had
+                .difference(&left)
+                .filter(|q| st.queue_was_busy.contains(*q))
+                .cloned()
+                .collect();
+            for id in &stopped {
+                st.queue_was_busy.remove(id);
+                if let Some(q) = st.queues.iter_mut().find(|q| q.id == *id) {
+                    q.running = false;
+                }
+            }
+            !stopped.is_empty()
+        };
+        self.pause_jobs(ids);
+        if stopped {
+            self.save_queues();
+        }
+    }
+
+    fn pause_jobs(&self, ids: &[String]) {
         for id in ids {
             let job_exists = {
                 let st = self.0.state.lock();
@@ -921,7 +982,11 @@ impl Core {
                     }
                 });
             } else {
-                self.0.state.lock().items.remove(id);
+                {
+                    let mut st = self.0.state.lock();
+                    st.items.remove(id);
+                    st.speed_history.remove(id);
+                }
                 self.0.db.delete_download(id)?;
                 removed.push(id.clone());
             }
@@ -1046,8 +1111,7 @@ impl Core {
     }
 
     /// Download again from scratch (keeps settings, discards data).
-    pub fn redownload(&self, id: &str) -> Result<()> {
-        let _rt = crate::rt::enter();
+    pub async fn redownload(&self, id: &str) -> Result<()> {
         if let Some(job) = self.0.state.lock().jobs.remove(id) {
             job.cancel(true);
         }
@@ -1056,6 +1120,11 @@ impl Core {
         // must stay.
         if item.kind == ItemKind::Received {
             return Err(anyhow!("A received file can't be downloaded again"));
+        }
+        // The session keeps a paused torrent's files open and its pieces as done: deleted under
+        // it, they would be written on into files that are gone.
+        if item.kind == ItemKind::Torrent {
+            self.forget_torrent(&item, true).await;
         }
         remove_item_files(&item, &self.files_of_others(&item));
         self.with_item(id, |i| {
@@ -1096,7 +1165,9 @@ impl Core {
         let core = self.clone();
         tokio::spawn(async move {
             while let Some(outcome) = outcomes.recv().await {
-                core.handle_outcome(outcome).await;
+                // On its own: an antivirus scan of a big file held up the end of every other.
+                let core = core.clone();
+                tokio::spawn(async move { core.handle_outcome(outcome).await });
             }
         });
         // Live progress at 4 Hz, speed history at 2 Hz.
@@ -1134,15 +1205,15 @@ impl Core {
         // Sent while the state is locked: a job that finishes meanwhile (handle_outcome takes the
         // same lock to remove it) announces its end only after this progress, never before it
         // (#41: late progress kept a finished row "downloading").
-        let mut st = self.0.state.lock();
+        let mut guard = self.0.state.lock();
+        let st = &mut *guard;
         let progress: Vec<Progress> = {
             let mut out = Vec::new();
-            let ids: Vec<String> = st.jobs.keys().cloned().collect();
-            for id in ids {
-                let Some(item) = st.items.get(&id).cloned() else {
+            for (id, job) in &st.jobs {
+                let Some(item) = st.items.get_mut(id) else {
                     continue;
                 };
-                let p = st.jobs[&id].progress(&item);
+                let p = job.progress(item);
                 if sample_history {
                     let h = st.speed_history.entry(id.clone()).or_default();
                     h.push_back(p.speed);
@@ -1150,14 +1221,12 @@ impl Core {
                         h.pop_front();
                     }
                 }
-                if let Some(item) = st.items.get_mut(&id) {
-                    item.downloaded = p.downloaded;
-                    if p.size.is_some() {
-                        item.size = p.size;
-                    }
-                    if item.status != p.status && p.status.is_active() {
-                        item.status = p.status;
-                    }
+                item.downloaded = p.downloaded;
+                if p.size.is_some() {
+                    item.size = p.size;
+                }
+                if item.status != p.status && p.status.is_active() {
+                    item.status = p.status;
                 }
                 st.dirty.insert(id.clone());
                 out.push(p);
@@ -1167,7 +1236,7 @@ impl Core {
         if !progress.is_empty() {
             self.emit(CoreEvent::Progress(progress));
         }
-        drop(st);
+        drop(guard);
     }
 
     /// Persist resume state of running jobs. Each job's checkpoint flushes and fsyncs its
@@ -1219,6 +1288,8 @@ impl Core {
                 let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned());
                 self.with_item(&id, |i| {
                     i.status = Status::Processing;
+                    // The file is there, and ours, from here on (`remove_item_files`).
+                    i.finished_at = Some(now_ms());
                     if let Some(name) = file_name {
                         i.file_name = name;
                     }
@@ -1238,7 +1309,6 @@ impl Core {
                     _ => None,
                 };
                 let item = self.with_item(&id, |i| {
-                    i.finished_at = Some(now_ms());
                     if let Some(e) = &error {
                         i.status = Status::Failed;
                         i.error = Some(e.clone());
@@ -1457,7 +1527,7 @@ impl Core {
         self.shutdown().await;
     }
 
-    fn resume_after_restart(&self) {
+    fn resume_after_restart(&self, were_running: &HashSet<String>) {
         let path = self.0.data_dir.join(RESUME_FILE);
         let Ok(data) = std::fs::read(&path) else {
             return;
@@ -1466,11 +1536,23 @@ impl Core {
         let Ok(list) = serde_json::from_slice::<Vec<(String, bool)>>(&data) else {
             return;
         };
-        self.continue_items(list);
+        self.continue_items(list, were_running);
     }
 
     /// Starts again downloads that were running (`false`) or waiting in a queue (`true`).
-    fn continue_items(&self, list: Vec<(String, bool)>) {
+    /// Queues that ran (`were_running`) run again with them.
+    fn continue_items(&self, list: Vec<(String, bool)>, were_running: &HashSet<String>) {
+        let queues: HashSet<String> = list
+            .iter()
+            .filter_map(|(id, _)| self.item(id))
+            .filter(|i| !i.trashed && i.status != Status::Completed)
+            .filter_map(|i| i.queue_id)
+            .filter(|q| were_running.contains(q))
+            .collect();
+        // Before the items wait again: in a stopped queue they would all start at once.
+        for q in &mut self.0.state.lock().queues {
+            q.running |= queues.contains(&q.id);
+        }
         let mut start = Vec::new();
         for (id, queued) in list {
             let Some(item) = self.item(&id) else { continue };
@@ -1488,12 +1570,19 @@ impl Core {
             tracing::info!("continuing {} download(s) after restart", start.len());
             self.start_items(&start);
         }
+        // Only now, as in `start_queue`: with nothing waiting yet they would count as finished.
+        self.0.state.lock().queue_was_busy.extend(queues);
     }
 
     pub async fn shutdown(&self) {
-        let ids: Vec<String> = self.0.state.lock().jobs.keys().cloned().collect();
+        let ids: Vec<String> = {
+            let mut st = self.0.state.lock();
+            // Closing Prism doesn't finish a queue (nor run its finish action).
+            st.queue_was_busy.clear();
+            st.jobs.keys().cloned().collect()
+        };
         self.checkpoint().await;
-        self.pause_items(&ids);
+        self.pause_jobs(&ids);
         // Give jobs a moment to flush and report.
         for _ in 0..20 {
             if self.0.state.lock().jobs.is_empty() {
@@ -1717,7 +1806,8 @@ fn path_key(path: &Path) -> PathBuf {
 }
 
 fn remove_item_files(item: &DownloadItem, others: &FilesOfOthers) {
-    if file_name_stays_inside(item) && !others.has(&item.path()) {
+    // Until it finished, a file with its name is someone else's (its own is the partial one).
+    if item.finished_at.is_some() && file_name_stays_inside(item) && !others.has(&item.path()) {
         let _ = std::fs::remove_file(item.path());
     }
     remove_partial_files(item, others);
@@ -1883,6 +1973,7 @@ mod tests {
         let item = |name: &str| DownloadItem {
             file_name: name.into(),
             save_dir: save_dir.clone(),
+            finished_at: Some(1),
             ..Default::default()
         };
         let mut hostile = vec!["../precious.txt".to_string()];

@@ -96,6 +96,8 @@ pub(crate) struct Transfer {
     pub file_done: HashMap<String, Arc<AtomicU64>>,
     pub cancel: CancellationToken,
     pub last: (u64, Instant),
+    /// When bytes last came or went.
+    pub moved: Instant,
     pub ema: f64,
     /// Outgoing: the device and the session it gave us, to cancel it.
     pub remote: Option<(Device, String)>,
@@ -416,6 +418,9 @@ impl Inner {
                 }
                 let done = t.done.load(Ordering::Relaxed);
                 let dt = now.duration_since(t.last.1).as_secs_f64();
+                if done != t.last.0 {
+                    t.moved = now;
+                }
                 if dt >= 0.2 {
                     let rate = done.saturating_sub(t.last.0) as f64 / dt;
                     t.ema = if t.ema == 0.0 {
@@ -432,8 +437,44 @@ impl Inner {
         for id in ids {
             self.emit_transfer(&id);
         }
+        self.end_abandoned();
+    }
+
+    /// An accepted sender that sends nothing any more, between two files or before the first
+    /// (its app closed, its computer asleep): the transfer ends, so others can send again.
+    fn end_abandoned(&self) {
+        let gone = {
+            let mut st = self.st.lock();
+            let State {
+                incoming,
+                transfers,
+                ..
+            } = &mut *st;
+            incoming.take_if(|i| {
+                i.accepted
+                    && !i
+                        .files
+                        .values()
+                        .any(|f| f.busy || !f.ranges_busy.is_empty())
+                    && transfers
+                        .get(&i.id)
+                        .is_some_and(|t| t.moved.elapsed() > ABANDONED_AFTER)
+            })
+        };
+        let Some(inc) = gone else { return };
+        inc.cancel.cancel();
+        remove_unfinished(&inc);
+        let state = if inc.files.values().any(|f| f.done) {
+            TransferState::Partial
+        } else {
+            TransferState::Failed
+        };
+        self.finish(&inc.id, state, Some("someFailed".into()));
     }
 }
+
+/// See [`Inner::end_abandoned`]. A file that is being received has its own, shorter limit.
+const ABANDONED_AFTER: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 120 });
 
 pub(crate) fn our_info(st: &State, announce: Option<bool>) -> DeviceInfo {
     let (port, scheme) = st

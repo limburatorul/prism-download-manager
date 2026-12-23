@@ -37,6 +37,11 @@ pub(crate) fn is_taken(path: &Path, job: Uuid) -> bool {
     owners().get(&key(path)).is_some_and(|owner| *owner != job)
 }
 
+/// Whether the part file belongs to any running download.
+pub(crate) fn in_use(path: &Path) -> bool {
+    owners().contains_key(&key(path))
+}
+
 /// `job` ended: nothing is its own any more.
 pub(crate) fn release(job: Uuid) {
     owners().retain(|_, owner| *owner != job);

@@ -55,6 +55,7 @@ export default function CaptureWindow({ id }: { id: string }) {
   // Stays ticked from one download to the next (#456).
   const [remember, setRememberState] = useState(() => globalThis.localStorage?.getItem(REMEMBER_KEY) === "1");
   const setRemember = (v: boolean) => {
+    touched.current.remember = true;
     setRememberState(v);
     globalThis.localStorage?.setItem(REMEMBER_KEY, v ? "1" : "0");
   };
@@ -66,7 +67,7 @@ export default function CaptureWindow({ id }: { id: string }) {
   const [more, setMore] = useState(true);
   const [free, setFree] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const touched = useRef({ name: false, dir: false, category: false });
+  const touched = useRef({ name: false, dir: false, category: false, remember: false });
   // The request headers the download goes out with ("Request headers" in the window).
   const [hdr, setHdr] = useState<HeaderFields>(NO_HEADERS);
   const [hdrOpen, setHdrOpen] = useState(false);
@@ -180,7 +181,9 @@ export default function CaptureWindow({ id }: { id: string }) {
         description: desc,
         username: user || undefined,
         password: pass || undefined,
-        rememberDir: remember && !ownFolder,
+        // A tick left from an earlier download is for a folder picked here, not for one that a rule
+        // chose, nor when it isn't shown.
+        rememberDir: remember && showCats && !ownFolder && (touched.current.dir || touched.current.remember),
         conflict: cap.exists ? conflict : undefined,
         headers: built?.set,
         rememberHeaders: !!built && rememberSite,

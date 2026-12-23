@@ -142,14 +142,19 @@ async function handle(msg: InternalMessage, sender: chrome.runtime.MessageSender
     case 'syncSettings':
       await hello(false, true);
       return { ok: true, state: await getState() };
-    case 'saveSettings':
+    case 'saveSettings': {
+      const settings = normalizeSettings(msg.settings);
+      const cur = await getState();
+      // Saving only the server's address keeps following the app's settings.
+      const same = JSON.stringify(settings) === JSON.stringify(normalizeSettings(cur.settings));
       await updateState({
-        settings: normalizeSettings(msg.settings),
-        settingsSource: 'local',
+        settings,
+        settingsSource: same ? cur.settingsSource : 'local',
         ...(msg.remoteUrl !== undefined ? { remoteUrl: normalizeRemoteUrl(msg.remoteUrl) } : {}),
         ...(msg.remoteToken !== undefined ? { remoteToken: normalizeRemoteToken(msg.remoteToken) } : {}),
       });
       return { ok: true, state: await getState() };
+    }
     default:
       return { ok: false, error: 'unknown message' };
   }

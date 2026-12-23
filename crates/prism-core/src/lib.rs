@@ -31,3 +31,6 @@ mod zipdir;
 pub const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The browser extension this version ships (`extension/package.json`): it isn't released with
+/// every version of the app.
+pub const EXTENSION_VERSION: &str = "1.4.0";

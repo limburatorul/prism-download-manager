@@ -1973,3 +1973,48 @@ async fn a_resume_never_shares_another_downloads_part_file() {
         assert_eq!(sha256_file(&done.path), expected_sha256(33, size));
     }
 }
+
+/// A server that can't resume and always cuts the connection off: it ends as failed, instead of
+/// fetching the same bytes for ever.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn no_range_server_that_always_drops_gives_up() {
+    let srv = default_server().await;
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = request(
+        &srv.url("/file/cut.bin?size=3145728&seed=9&ranges=0&drop_after=1048576"),
+        dir.path(),
+        1,
+    );
+    req.max_retries = Some(2);
+    let h = engine().start(req, None, vec![]);
+    assert!(wait(&h, 60).await.is_err());
+    assert!(srv.stats().requests_to("/file/cut.bin") <= 6);
+}
+
+/// Two running downloads of one name with Overwrite each write a file of their own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn overwrite_does_not_share_a_running_part_file() {
+    let srv = default_server().await;
+    let dir = tempfile::tempdir().unwrap();
+    let engine = engine();
+    let size = 4 * MIB;
+    let start = |seed: u32| {
+        let mut req = request(
+            &srv.url(&format!(
+                "/file/same.bin?size={size}&seed={seed}&throttle=1M"
+            )),
+            dir.path(),
+            1,
+        );
+        req.destination.conflict = ConflictPolicy::Overwrite;
+        engine.start(req, None, vec![])
+    };
+    let first = start(1);
+    wait_until(&first, "the first runs", |s| s.downloaded > 0).await;
+    let second = start(2);
+    let (a, b) = tokio::join!(wait(&first, 60), wait(&second, 60));
+    let (a, b) = (a.unwrap(), b.unwrap());
+    assert_ne!(a.path, b.path);
+    assert_eq!(sha256_file(&a.path), expected_sha256(1, size));
+    assert_eq!(sha256_file(&b.path), expected_sha256(2, size));
+}

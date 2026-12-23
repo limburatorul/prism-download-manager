@@ -288,28 +288,26 @@ table { border-collapse: collapse; border-spacing: 0; }
   border-radius: inherit;
   background: var(--_fill);
   overflow: hidden; /* keeps the shimmer inside the filled part */
-  transform-origin: left center;
-  transform: scaleX(var(--value));
-  transition: transform var(--dur-progress) var(--ease-linear);
+  /* Slid in, not scaled: the stripes inside keep their shape. No tween: progress comes every
+     250 ms, so one kept every bar drawing 60 frames a second for steps of under a pixel. */
+  transform: translateX(calc((var(--value) - 1) * 100%));
 }
 
-/* Stripes: diagonal bands sliding forward over the *filled* part only. They
-   sit on the track, not in the fill, so the fill's scaleX doesn't squash
-   them; a clip-path cut at --value keeps them off the empty track. */
+/* Stripes: diagonal bands sliding forward over the *filled* part only (they are inside it).
+   Moved with transform, about a pixel a step: animating background-position repainted every
+   frame, and a smooth slide draws 60 frames a second to move 11 pixels. */
 .progress[data-state="active"] .progress__fill { box-shadow: 0 0 10px -1px rgb(var(--accent-rgb) / 0.6); }
-.progress[data-state="active"]::after {
+.progress[data-state="active"] .progress__fill::after {
   --_stripe: max(10px, calc(var(--_h) * 2.5));
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 calc(-1 * var(--_stripe));
   background-image: linear-gradient(-45deg,
       rgb(255 255 255 / 0.32) 25%, transparent 25%,
       transparent 50%, rgb(255 255 255 / 0.32) 50%,
       rgb(255 255 255 / 0.32) 75%, transparent 75%);
   background-size: var(--_stripe) var(--_stripe);
-  clip-path: inset(0 calc((1 - var(--value)) * 100%) 0 0 round var(--radius-full));
-  transition: clip-path var(--dur-progress) var(--ease-linear);
-  animation: prism-stripes var(--dur-shimmer) linear infinite;
+  animation: prism-stripes var(--dur-shimmer) steps(10) infinite;
 }
 .progress[data-state="paused"]    { --_fill: rgb(var(--warning-rgb) / 0.85); }
 .progress[data-state="queued"]    { --_fill: rgb(var(--neutral-rgb) / 0.55); }
@@ -322,7 +320,7 @@ table { border-collapse: collapse; border-spacing: 0; }
 }
 
 @keyframes prism-stripes {
-  to { background-position: var(--_stripe) 0; }
+  to { transform: translateX(var(--_stripe)); }
 }
 @keyframes prism-indeterminate {
   0%   { transform: translateX(-110%); }
@@ -370,7 +368,6 @@ table { border-collapse: collapse; border-spacing: 0; }
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
-  .progress__fill, .progress::after { transition: none; }
 }
 /* App-level override (Settings → Appearance → Reduce motion). */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {

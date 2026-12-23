@@ -82,7 +82,7 @@ mod tests {
         );
         // Neither starting nor "Download again" touch it (or its file).
         core.start_items(std::slice::from_ref(&item.id));
-        assert!(core.redownload(&item.id).is_err());
+        assert!(core.redownload(&item.id).await.is_err());
         let after = core.item(&item.id).unwrap();
         assert_eq!(after.status, crate::model::Status::Completed);
         assert!(file.exists());

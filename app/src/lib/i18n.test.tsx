@@ -1,6 +1,9 @@
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { CATALOGS, LANGUAGES, type PluralEntry, getLocale, resolveLanguage, setLanguage, t, tr } from "./i18n";
+import { CATALOGS as LOADED, type Catalog, LANGUAGES, type Language, type PluralEntry, getLocale, loadLanguage, resolveLanguage, setLanguage, t, tr } from "./i18n";
+
+await Promise.all(LANGUAGES.map(({ code }) => loadLanguage(code)));
+const CATALOGS = LOADED as Record<Language, Catalog>;
 
 // The app's own code (no tests, no demo data), as text.
 const SOURCES = import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../lib/mock.ts"], {

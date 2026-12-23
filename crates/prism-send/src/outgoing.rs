@@ -65,6 +65,7 @@ pub(crate) fn start(inner: Arc<Inner>, dev: Device, items: Vec<SendItem>) -> Str
                 file_done: HashMap::new(),
                 cancel: cancel.clone(),
                 last: (0, Instant::now()),
+                moved: Instant::now(),
                 ema: 0.0,
                 remote: None,
                 target: Some(dev.clone()),

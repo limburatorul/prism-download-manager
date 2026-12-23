@@ -282,6 +282,7 @@ pub async fn invoke(core: &Core, cmd: &str, args: Value) -> Result<Value, String
         }
         "redownload" => {
             core.redownload(&arg::<String>(&args, "id")?)
+                .await
                 .map_err(|e| e.to_string())?;
             done()
         }

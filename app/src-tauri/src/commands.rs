@@ -558,7 +558,7 @@ pub async fn remove_completed(core: State<'_, Core>) -> CmdResult<()> {
 
 #[tauri::command]
 pub async fn redownload(core: State<'_, Core>, id: String) -> CmdResult<()> {
-    core.redownload(&id).map_err(err)
+    core.redownload(&id).await.map_err(err)
 }
 
 #[tauri::command]

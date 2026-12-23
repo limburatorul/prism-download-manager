@@ -124,3 +124,26 @@ async fn ftp_missing_file_is_fatal() {
         EngineError::Ftp { .. }
     ));
 }
+
+/// A server that takes the connection and never says anything: a timeout, not a wait for ever.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_silent_server_times_out() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((s, _)) = listener.accept().await {
+            held.push(s);
+        }
+    });
+    let engine = prism_engine::Engine::new(prism_engine::EngineConfig {
+        connect_timeout: Duration::from_millis(500),
+        read_timeout: Duration::from_millis(500),
+        ..Default::default()
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = request(&format!("ftp://127.0.0.1:{port}/a.bin"), dir.path(), 1);
+    req.max_retries = Some(0);
+    let h = engine.start(req, None, vec![]);
+    assert!(matches!(wait(&h, 20).await, Err(EngineError::Timeout)));
+}

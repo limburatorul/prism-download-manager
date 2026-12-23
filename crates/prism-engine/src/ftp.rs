@@ -107,6 +107,18 @@ struct FtpCtx {
     target: FtpTarget,
     tls: Option<tokio_rustls::TlsConnector>,
     connect_timeout: Duration,
+    /// For the server's replies up to a transfer: they have no time limit of their own.
+    reply_timeout: Duration,
+}
+
+/// `f`, or a timeout when the server doesn't answer.
+async fn answered<T>(
+    ctx: &FtpCtx,
+    f: impl Future<Output = Result<T, FetchError>>,
+) -> Result<T, FetchError> {
+    tokio::time::timeout(ctx.connect_timeout + ctx.reply_timeout, f)
+        .await
+        .unwrap_or_else(|_| Err(FetchError::transient(EngineError::Timeout)))
 }
 
 fn map_ftp(e: FtpError) -> FetchError {
@@ -230,16 +242,16 @@ impl RangeFetcher for FtpFetcher {
             self.conn = None;
         }
         if self.conn.is_none() {
-            self.conn = Some(connect(&self.ctx).await?);
+            self.conn = Some(answered(&self.ctx, connect(&self.ctx)).await?);
         }
         let ftp = self.conn.as_mut().expect("connected above");
         let path = self.ctx.target.path.clone();
-        let result = async {
+        let result = answered(&self.ctx, async {
             if from > 0 {
-                ftp.resume_transfer(from as usize).await?;
+                ftp.resume_transfer(from as usize).await.map_err(map_ftp)?;
             }
-            ftp.retr_as_stream(path).await
-        }
+            ftp.retr_as_stream(path).await.map_err(map_ftp)
+        })
         .await;
         match result {
             Ok(ts) => {
@@ -252,7 +264,7 @@ impl RangeFetcher for FtpFetcher {
             }
             Err(e) => {
                 self.conn = None;
-                Err(map_ftp(e))
+                Err(e)
             }
         }
     }
@@ -347,6 +359,7 @@ fn build_ctx(
         target,
         tls,
         connect_timeout: engine.config().connect_timeout,
+        reply_timeout: engine.config().read_timeout,
     })
 }
 
@@ -356,8 +369,10 @@ pub(crate) async fn probe(
     req: &DownloadRequest,
 ) -> Result<ProbeInfo, EngineError> {
     let ctx = build_ctx(engine, &req.url, req.auth.as_ref())?;
-    let mut p = probe_ftp(&ctx, &req.url).await.map_err(|e| e.error)?;
-    let _ = p.conn.quit().await;
+    let mut p = answered(&ctx, probe_ftp(&ctx, &req.url))
+        .await
+        .map_err(|e| e.error)?;
+    let _ = answered(&ctx, async { p.conn.quit().await.map_err(map_ftp) }).await;
     Ok(p.info)
 }
 
@@ -392,7 +407,7 @@ pub(crate) async fn run(
     let mut attempt = 0;
     let probe = loop {
         let r = tokio::select! {
-            r = probe_ftp(&ctx, &url) => r,
+            r = answered(&ctx, probe_ftp(&ctx, &url)) => r,
             _ = job.stop.cancelled() => return (Err(stopped_error(&job)), None),
         };
         match r {

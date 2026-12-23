@@ -294,13 +294,14 @@ impl<F: RangeFetcher> Worker<F> {
         }
         self.set_connected(false);
         // After progress, the first retry is immediate (a dropped connection is simply
-        // re-opened); only consecutive failures without progress back off.
-        let immediate = self.progressed;
-        if self.progressed {
+        // re-opened); only consecutive failures without progress back off. A download that starts
+        // over at zero got nowhere: a server that always cuts it off would be asked for ever.
+        let immediate = self.progressed && ctx.table_resumable();
+        if immediate {
             *failures = 0;
             backoff.reset();
-            self.progressed = false;
         }
+        self.progressed = false;
         *failures += 1;
         if *failures > ctx.max_retries {
             self.release(Some(a), true);

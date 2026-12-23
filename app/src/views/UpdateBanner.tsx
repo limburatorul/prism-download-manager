@@ -4,13 +4,13 @@ import { create } from "zustand";
 import { Icon } from "../design/icons";
 import { api, inTauri, onAppEvent, type UpdateInfo } from "../lib/api";
 import { t, tk } from "../lib/i18n";
-import { openUrl, REPO_URL } from "../lib/links";
+import { openUrl } from "../lib/links";
 import { useApp } from "../lib/store";
 import { toast } from "../lib/ui";
 import { scheduleUpdateChecks, windowEnv } from "../lib/update-schedule";
 
-const SITE = "https://prismdl.site/#download";
-const RELEASES = `${REPO_URL}/releases`;
+// Where this build's updates come from (the updater's endpoint in tauri.conf.json).
+const RELEASES = "https://github.com/limburatorul/prism-download-manager/releases";
 
 /** Sent by the app (`updates.rs`) on a Mac that runs Prism from a read-only place. */
 tk("Prism runs from a place where it can't be replaced. Move it to the Applications folder, open it from there and update again.");
@@ -134,7 +134,7 @@ export function UpdateBanner() {
                     {t("Restart & update")}
                   </button>
                 ) : (
-                  <button type="button" className="btn btn--primary btn--sm" onClick={() => void openUrl(SITE)}>
+                  <button type="button" className="btn btn--primary btn--sm" onClick={() => void openUrl(`${RELEASES}/latest`)}>
                     {t("Get the update")}
                   </button>
                 ))}

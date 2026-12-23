@@ -1045,3 +1045,37 @@ async fn hls_with_separate_sound_gets_an_ffmpeg() {
         assert!(streams.contains(&"audio".to_string()), "{streams:?}");
     }
 }
+
+/// A track in one long segment goes to disk as it comes; and a playlist's word for a length
+/// reserves nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn one_long_segment_and_an_absurd_byte_range() {
+    let srv = server(ServerConfig::default()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let size = 20 * MIB + 7;
+    let list = |segment: &str| {
+        format!(
+            "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-TARGETDURATION:9\n#EXTINF:9,\n{segment}\n#EXT-X-ENDLIST\n"
+        )
+    };
+    let mime = "application/vnd.apple.mpegurl";
+    let long = list(&srv.url(&format!("/file/long.ts?size={size}&seed=8")));
+    srv.put_blob("long.m3u8", long.into_bytes(), mime);
+    let h = engine().start_media(
+        media_request(&srv.url("/blob/long.m3u8"), dir.path(), false),
+        None,
+        vec![],
+    );
+    let done = wait(&h, 60).await.unwrap();
+    assert_eq!(sha256_file(&done.path), prism_testserver::expected_sha256(8, size));
+
+    let absurd = list(&format!(
+        "#EXT-X-BYTERANGE:4000000000000000@18446744073709551000\n{}",
+        srv.url("/file/s.ts?size=1000&seed=8")
+    ));
+    srv.put_blob("absurd.m3u8", absurd.into_bytes(), mime);
+    let mut req = media_request(&srv.url("/blob/absurd.m3u8"), dir.path(), false);
+    req.max_retries = Some(0);
+    let h = engine().start_media(req, None, vec![]);
+    assert!(wait(&h, 60).await.is_err());
+}

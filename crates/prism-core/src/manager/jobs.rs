@@ -876,9 +876,15 @@ fn spawn_engine(core: &Core, item: &DownloadItem, media: bool) -> Result<Job> {
     let mut events = handle.events();
     let core2 = core.clone();
     let id = item.id.clone();
-    let job2 = job.clone();
+    // Not kept alive from here: the job holds the sender, so the events would never end.
+    let weak = Arc::downgrade(&job);
     tokio::spawn(async move {
         while let Ok(ev) = events.recv().await {
+            let set_detail = |detail| {
+                if let Some(job) = weak.upgrade() {
+                    *job.detail.lock() = detail;
+                }
+            };
             match ev {
                 DownloadEvent::Probed(p) => {
                     core2.with_item(&id, |i| {
@@ -888,21 +894,21 @@ fn spawn_engine(core: &Core, item: &DownloadItem, media: bool) -> Result<Job> {
                     });
                 }
                 DownloadEvent::Retrying { reason, delay, .. } => {
-                    *job2.detail.lock() = Some(format!(
+                    set_detail(Some(format!(
                         "{reason} — retrying in {} s",
                         delay.as_secs().max(1)
-                    ));
+                    )));
                 }
                 DownloadEvent::ServerLimitDetected { connections } => {
-                    *job2.detail.lock() = Some(format!("Server allows {connections} connections"));
+                    set_detail(Some(format!("Server allows {connections} connections")));
                 }
                 DownloadEvent::LinkExpired => {
-                    *job2.detail.lock() = Some("Link expired — use Refresh address".into());
+                    set_detail(Some("Link expired — use Refresh address".into()));
                 }
                 DownloadEvent::StateChanged {
                     state: DownloadState::Downloading,
                 } => {
-                    *job2.detail.lock() = None;
+                    set_detail(None);
                 }
                 _ => {}
             }

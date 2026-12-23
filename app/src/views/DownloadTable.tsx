@@ -971,7 +971,7 @@ const GroupRow = memo(function GroupRow({ row, index, top, cols, selected, fresh
         ) : sum.resumable ? (
           <IconButton icon="resume" label={t("Resume")} size={16} onClick={() => actions.resume(row.ids)} />
         ) : null}
-        <IconButton icon="folder-open" label={showInFolderLabel()} size={16} onClick={() => actions.reveal(row.ids[0])} />
+        {!webMode && <IconButton icon="folder-open" label={showInFolderLabel()} size={16} onClick={() => actions.reveal(row.ids[0])} />}
         <IconButton icon="link" label={t("Copy links")} size={16} onClick={() => void actions.copyLinks(row.ids)} />
       </div>
     </div>
