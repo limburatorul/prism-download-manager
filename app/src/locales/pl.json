@@ -1778,5 +1778,14 @@
   "New group": "Nowa grupa",
   "Rename group": "Zmień nazwę grupy",
   "Group name": "Nazwa grupy",
-  "Create group": "Utwórz grupę"
+  "Create group": "Utwórz grupę",
+  "One URL per line. Import reads TXT or JSON.": "Jeden URL w wierszu. Import czyta TXT lub JSON.",
+  "Skipped: {count}": "Pominięto: {count}",
+  "View skipped": "Pokaż pominięte",
+  "Skipped lines": "Pominięte wiersze",
+  "These lines were skipped:": "Te wiersze zostały pominięte:",
+  "Not a link": "To nie jest link",
+  "Already in the list": "Już na liście",
+  "No links found in the file": "Nie znaleziono linków w pliku",
+  "Line {line}": "Wiersz {line}"
 }

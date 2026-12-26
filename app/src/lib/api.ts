@@ -34,6 +34,19 @@ import { demoBackend } from "./demoHost";
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 export const webMode = typeof window !== "undefined" && "__PRISM_WEB__" in window;
 
+export type ListFormat = "json" | "txt";
+
+export interface SkippedLine {
+  line: number;
+  text: string;
+  reason: "not_link" | "duplicate";
+}
+
+export interface ImportReport {
+  imported: number;
+  skipped: SkippedLine[];
+}
+
 type InvokeFn = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 
 let invokeImpl: InvokeFn | null = null;
@@ -364,8 +377,8 @@ export const api = {
   downloadGrabbed: (projectId: string, urls: string[], saveDir: string | null, keepStructure: boolean) =>
     invoke<number>("download_grabbed", { projectId, urls, saveDir, keepStructure }),
 
-  exportList: (path: string) => invoke<void>("export_list", { path }),
-  importList: (path: string) => invoke<number>("import_list", { path }),
+  exportList: (path: string, format: ListFormat = "json") => invoke<void>("export_list", { path, format }),
+  importList: (path: string) => invoke<ImportReport>("import_list", { path }),
   exportSettings: (path: string) => invoke<void>("export_settings", { path }),
   importSettings: (path: string) => invoke<Settings>("import_settings", { path }),
   exportDiagnostics: (path: string) => invoke<void>("export_diagnostics", { path }),

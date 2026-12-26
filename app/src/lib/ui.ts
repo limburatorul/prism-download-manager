@@ -27,7 +27,8 @@ export type Dialog =
   /** Put `ids` into a new group of the user's, or rename the group `groupId`. */
   | { kind: "group"; ids: string[]; groupId?: string }
   | { kind: "archivePassword"; id: string }
-  | { kind: "newQueue"; ids: string[] };
+  | { kind: "newQueue"; ids: string[] }
+  | ({ kind: "importSkipped" } & import("./api").ImportReport);
 
 export type MenuEntry =
   | {
