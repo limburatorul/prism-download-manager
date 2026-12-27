@@ -5,6 +5,7 @@ import { create } from "zustand";
 import type { ColumnKey } from "./columns";
 import { t } from "./i18n";
 import { constrainSidebarWidth, DEFAULT_SIDEBAR_WIDTH } from "./sidebarWidth";
+import type { PaneTab } from "./torrent";
 import type { Category } from "./types";
 
 export type Sheet =
@@ -68,7 +69,7 @@ const LS = "prism.ui";
 interface Persisted {
   sidebarWidth: number;
   bottomOpen: boolean;
-  bottomTab: "connections" | "speed" | "info";
+  bottomTab: PaneTab;
   bottomHeight: number;
   /** The sidebar as a narrow icon rail (#239). */
   sidebarCollapsed: boolean;
