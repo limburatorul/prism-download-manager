@@ -217,6 +217,32 @@ fn is_get(n: &NewItem) -> bool {
         .is_none_or(|m| m.eq_ignore_ascii_case("GET"))
 }
 
+/// The PDF a link to a site's pdf.js page shows (`.../web/viewer.html?file=<address>`), which
+/// is what was meant, not the page (#387). Only from the same site, the only one pdf.js opens
+/// files from as well: the link's cookies go along.
+fn pdf_in_viewer(link: &str) -> Option<String> {
+    let page = url::Url::parse(link.trim()).ok()?;
+    if !page.path().ends_with("/viewer.html") {
+        return None;
+    }
+    let (_, file) = page.query_pairs().find(|(k, _)| k == "file")?;
+    let file = page.join(file.trim()).ok().filter(|f| *f != page)?;
+    (matches!(file.scheme(), "http" | "https") && file.origin() == page.origin())
+        .then(|| file.to_string())
+}
+
+/// Points `n` at the PDF when it is a link to a pdf.js page. What was known of the page (its
+/// name and size) isn't the file's.
+fn skip_pdf_viewer(n: &mut NewItem) -> bool {
+    let Some(file) = is_get(n).then(|| pdf_in_viewer(&n.url)).flatten() else {
+        return false;
+    };
+    n.url = file;
+    n.size = None;
+    n.file_name = n.file_name.take().filter(|f| !f.ends_with(".html"));
+    true
+}
+
 /// The bencoded dictionary of a `.torrent` file (not a web page or an error message).
 fn looks_like_torrent(bytes: &[u8]) -> bool {
     bytes.first() == Some(&b'd') && bytes.windows(6).any(|w| w == b"4:info")
@@ -341,6 +367,7 @@ impl Core {
     }
 
     fn build_item(&self, mut n: NewItem, settings: &Settings) -> DownloadItem {
+        skip_pdf_viewer(&mut n);
         crate::headers::apply_rules(&mut n, settings);
         let kind = n.kind.unwrap_or_else(|| ItemKind::from_url(&n.url));
         let file_name = n
@@ -536,6 +563,9 @@ impl Core {
         fallback_name: Option<String>,
     ) -> CaptureInfo {
         let _rt = crate::rt::enter();
+        if skip_pdf_viewer(&mut n) {
+            probed = None;
+        }
         // A link to a model on Hugging Face opens the model window, where its files are picked
         // (#29); a link to a file's page there downloads the file instead of the page.
         if n.kind.is_none() && is_get(&n) {
@@ -2919,6 +2949,35 @@ impl IpcHandler for Core {
 #[cfg(test)]
 mod tests {
     use super::is_video_page;
+
+    #[test]
+    fn a_pdf_viewer_link_is_its_pdf() {
+        let pdf = |u: &str| super::pdf_in_viewer(u);
+        let v = "https://e.org/assets/pdfjs/web/viewer.html";
+        let want = Some("https://e.org/server/bitstreams/05f3/content".to_string());
+        let q = "file=https%3A%2F%2Fe.org%2Fserver%2Fbitstreams%2F05f3%2Fcontent";
+        assert_eq!(pdf(&format!("{v}?{q}")), want);
+        assert_eq!(pdf(&format!("{v}?page=2&{q}#page=3")), want);
+        assert_eq!(
+            pdf(&format!("{v}?file=../../a%20b.pdf")).as_deref(),
+            Some("https://e.org/assets/a%20b.pdf")
+        );
+        // Another site's file (it would get this one's cookies), no file, or not a viewer.
+        assert_eq!(pdf(&format!("{v}?file=https://other.org/a.pdf")), None);
+        assert_eq!(pdf(&format!("{v}?file=file:///C:/a.pdf")), None);
+        assert_eq!(pdf(&format!("{v}?file=")), None);
+        assert_eq!(pdf(v), None);
+        assert_eq!(pdf(&format!("https://e.org/download?{q}")), None);
+
+        let mut n = super::NewItem {
+            url: format!("{v}?{q}"),
+            file_name: Some("viewer.html".into()),
+            size: Some(9),
+            ..Default::default()
+        };
+        assert!(super::skip_pdf_viewer(&mut n));
+        assert_eq!((n.url, n.file_name, n.size), (want.unwrap(), None, None));
+    }
 
     #[test]
     fn video_pages_are_detected() {
