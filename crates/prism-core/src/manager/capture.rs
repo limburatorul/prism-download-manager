@@ -3004,10 +3004,10 @@ mod tests {
     fn a_pdf_viewer_link_is_its_pdf() {
         let pdf = |u: &str| super::pdf_in_viewer(u);
         let v = "https://e.org/assets/pdfjs/web/viewer.html";
-        let want = Some("https://e.org/server/bitstreams/05f3/content".to_string());
+        let want = "https://e.org/server/bitstreams/05f3/content".to_string();
         let q = "file=https%3A%2F%2Fe.org%2Fserver%2Fbitstreams%2F05f3%2Fcontent";
-        assert_eq!(pdf(&format!("{v}?{q}")), want);
-        assert_eq!(pdf(&format!("{v}?page=2&{q}#page=3")), want);
+        assert_eq!(pdf(&format!("{v}?{q}")), Some(want.clone()));
+        assert_eq!(pdf(&format!("{v}?page=2&{q}#page=3")), Some(want.clone()));
         assert_eq!(
             pdf(&format!("{v}?file=../../a%20b.pdf")).as_deref(),
             Some("https://e.org/assets/a%20b.pdf")
@@ -3026,7 +3026,7 @@ mod tests {
             ..Default::default()
         };
         assert!(super::skip_pdf_viewer(&mut n));
-        assert_eq!((n.url, n.file_name, n.size), (want.unwrap(), None, None));
+        assert_eq!((n.url, n.file_name, n.size), (want, None, None));
     }
 
     #[test]
