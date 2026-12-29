@@ -214,6 +214,32 @@ pub async fn invoke(core: &Core, cmd: &str, args: Value) -> Result<Value, String
             .inspect_torrent(arg(&args, "source")?)
             .await
             .map_err(|e| format!("{e:#}"))?)),
+        "torrent_files" => {
+            let (meta, selected) = core
+                .torrent_files(&arg::<String>(&args, "id")?)
+                .await
+                .map_err(|e| format!("{e:#}"))?;
+            Ok(json!({"meta": meta, "selected": selected}))
+        }
+        "set_torrent_files" => {
+            core.set_torrent_files(&arg::<String>(&args, "id")?, arg(&args, "files")?)
+                .await
+                .map_err(|e| format!("{e:#}"))?;
+            done()
+        }
+        "torrent_contents" => Ok(json!(core
+            .torrent_contents(&arg::<String>(&args, "id")?)
+            .map_err(|e| format!("{e:#}"))?)),
+        "set_torrent_priority" => {
+            core.set_torrent_priority(
+                &arg::<String>(&args, "id")?,
+                arg(&args, "files")?,
+                arg(&args, "priority")?,
+            )
+            .await
+            .map_err(|e| format!("{e:#}"))?;
+            done()
+        }
         "add_torrent" => {
             let a: AddTorrentArgs = arg(&args, "args")?;
             Ok(json!(core
