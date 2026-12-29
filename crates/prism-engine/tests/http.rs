@@ -1449,7 +1449,7 @@ async fn a_user_agent_the_server_takes_is_kept_and_prisms_own_has_no_fallback() 
     let uas = user_agents(&srv);
     assert!(uas.len() > 1 && uas.iter().all(|ua| ua.as_deref() == Some(BROWSER)));
 
-    // Prism's own refused: there is nothing to fall back to; asked once.
+    // Prism's own refused: there is nothing to fall back to; asked once more without the range.
     let dir = tempfile::tempdir().unwrap();
     srv.reset_stats();
     let req = request(&srv.url("/file/p.bin?size=2M&seed=3"), dir.path(), 4);
@@ -1457,7 +1457,7 @@ async fn a_user_agent_the_server_takes_is_kept_and_prisms_own_has_no_fallback() 
         .await
         .unwrap_err();
     assert_eq!(err, EngineError::Http { status: 403 });
-    assert_eq!(user_agents(&srv), vec![Some(own.clone())]);
+    assert_eq!(user_agents(&srv), vec![Some(own.clone()); 2]);
     assert!(
         std::fs::read_dir(dir.path()).unwrap().next().is_none(),
         "no file created"
@@ -1478,7 +1478,7 @@ async fn a_user_agent_the_server_takes_is_kept_and_prisms_own_has_no_fallback() 
     assert_eq!(err, EngineError::Http { status: 403 });
     assert_eq!(
         user_agents(&srv),
-        vec![Some(BROWSER.into()), Some(own.clone())]
+        vec![Some(BROWSER.into()), Some(own.clone()), Some(own.clone())]
     );
 }
 
@@ -1595,7 +1595,7 @@ async fn trying_an_address_reports_each_request() {
     assert_eq!(r.attempts, vec![attempt(BROWSER, 403), attempt(&own, 206)]);
     assert_eq!(r.result.unwrap().size, Some(3 * MIB));
 
-    // Refused under both names: the error, with the record of it.
+    // Refused under both names, and without the range: the error, with the record of it.
     let srv = server(ServerConfig {
         refuse_user_agent: Some("/".into()),
         ..Default::default()
@@ -1605,7 +1605,12 @@ async fn trying_an_address_reports_each_request() {
     req.user_agent = Some(BROWSER.into());
     let r = engine().try_request(&req).await;
     assert_eq!(r.result.unwrap_err(), EngineError::Http { status: 403 });
-    assert_eq!(r.attempts, vec![attempt(BROWSER, 403), attempt(&own, 403)]);
+    let refused = vec![
+        attempt(BROWSER, 403),
+        attempt(&own, 403),
+        attempt(&own, 403),
+    ];
+    assert_eq!(r.attempts, refused);
 
     // No answer at all: nothing to record but the error.
     let port = {
@@ -1627,7 +1632,7 @@ async fn trying_an_address_reports_each_request() {
     req.user_agent = Some(BROWSER.into());
     let r = engine().try_request(&req).await;
     assert_eq!(r.result.unwrap_err(), EngineError::Http { status: 403 });
-    assert_eq!(r.attempts, vec![attempt(BROWSER, 403), attempt(&own, 403)]);
+    assert_eq!(r.attempts, refused);
     // … and with it, taken at once.
     req.referer = Some("https://example.com/watch".into());
     let r = engine().try_request(&req).await;
@@ -2196,7 +2201,7 @@ async fn forbidden_full_get_still_fails() {
 async fn a_limit_on_requests_is_not_one_on_connections() {
     async fn download(limit_mode: LimitMode) {
         let srv = server(ServerConfig {
-            max_requests: Some((45, Duration::from_secs(8))),
+            max_requests: Some((36, Duration::from_secs(8))),
             limit_mode,
             ..Default::default()
         })
