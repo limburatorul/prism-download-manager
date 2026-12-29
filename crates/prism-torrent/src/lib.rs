@@ -227,27 +227,31 @@ impl TorrentEngine {
     ///
     /// `proxy` (`socks5://[user:password@]host:port`) carries the connections to peers and the
     /// HTTP trackers' requests (#363). A session that won't start with it starts without.
+    ///
+    /// `port`: where peers call, for a port opened in the router or by a VPN; 0 = Prism's own.
     pub async fn start(
         state_dir: &Path,
         default_output: PathBuf,
         keep: &(dyn Fn(&str) -> bool + Send + Sync),
         proxy: Option<String>,
+        port: u16,
     ) -> Result<Self> {
         std::fs::create_dir_all(state_dir).context("create torrent state dir")?;
         prepare_saved(state_dir, keep);
         if let Some(url) = proxy {
-            match Self::start_with(state_dir, default_output.clone(), Some(url)).await {
+            match Self::start_with(state_dir, default_output.clone(), Some(url), port).await {
                 Ok(engine) => return Ok(engine),
                 Err(e) => tracing::warn!("torrent session didn't start with the proxy: {e:#}"),
             }
         }
-        Self::start_with(state_dir, default_output, None).await
+        Self::start_with(state_dir, default_output, None, port).await
     }
 
     async fn start_with(
         state_dir: &Path,
         default_output: PathBuf,
         proxy: Option<String>,
+        port: u16,
     ) -> Result<Self> {
         let opts = |listen| SessionOptions {
             connect: proxy.clone().map(|url| ConnectionOptions {
@@ -268,20 +272,22 @@ impl TorrentEngine {
             enable_upnp_port_forwarding: true,
             ..Default::default()
         };
-        Self::listening(default_output, opts, listener).await
+        let port = if port == 0 { LISTEN_PORT } else { port };
+        Self::listening(default_output, port, opts, listener).await
     }
 
     /// A session that peers can call: without it, Prism reaches only the peers that accept
     /// calls themselves, and the port it gives the trackers leads nowhere. It listens on
-    /// [`LISTEN_PORT`], else on a port the system picks (another program has it), else not
+    /// `port`, else on a port the system picks (another program has it), else not
     /// at all, rather than not starting.
     async fn listening(
         default_output: PathBuf,
+        port: u16,
         opts: impl Fn(Option<ListenerOptions>) -> SessionOptions,
         listener: impl Fn(u16) -> ListenerOptions,
     ) -> Result<Self> {
         let mut failed = None;
-        for port in [Some(LISTEN_PORT), Some(0), None] {
+        for port in [Some(port), Some(0), None] {
             match Self::with_options(default_output.clone(), opts(port.map(&listener)), false).await
             {
                 Ok(engine) => return Ok(engine),
@@ -447,7 +453,21 @@ impl TorrentEngine {
         only_files: Option<Vec<usize>>,
         paused: bool,
     ) -> Result<String> {
-        self.add_with_peers(source, output_folder, only_files, paused, None)
+        self.add_inner(source, output_folder, only_files, paused, None, false)
+            .await
+    }
+
+    /// [`Self::add`], straight into `output_folder` when `flat` (#487): a torrent with several
+    /// files gets no folder of its own. The caller makes sure nothing there has their names.
+    pub async fn add_to(
+        &self,
+        source: &TorrentSource,
+        output_folder: &Path,
+        only_files: Option<Vec<usize>>,
+        paused: bool,
+        flat: bool,
+    ) -> Result<String> {
+        self.add_inner(source, output_folder, only_files, paused, None, flat)
             .await
     }
 
@@ -462,6 +482,19 @@ impl TorrentEngine {
         paused: bool,
         peers: Option<Vec<SocketAddr>>,
     ) -> Result<String> {
+        self.add_inner(source, output_folder, only_files, paused, peers, false)
+            .await
+    }
+
+    async fn add_inner(
+        &self,
+        source: &TorrentSource,
+        output_folder: &Path,
+        only_files: Option<Vec<usize>>,
+        paused: bool,
+        peers: Option<Vec<SocketAddr>>,
+        flat: bool,
+    ) -> Result<String> {
         let meta = self.layout(source).await?;
         // The session writes every file of the torrent (picked or not) at the folder joined
         // with its path. librqbit refuses `..` and separators in a path, but on Windows a part
@@ -472,7 +505,7 @@ impl TorrentEngine {
                 f.path
             );
         }
-        let folder = files_root(output_folder, &meta);
+        let folder = files_root(output_folder, &meta, flat);
         let (add, trackers) = source.to_add(&self.extra_trackers());
         let opts = AddTorrentOptions {
             paused,
@@ -813,8 +846,9 @@ pub fn unpicked_new_files(
     output_folder: &Path,
     meta: &TorrentMeta,
     picked: &[usize],
+    flat: bool,
 ) -> Vec<usize> {
-    let root = files_root(output_folder, meta);
+    let root = files_root(output_folder, meta, flat);
     meta.files
         .iter()
         .filter(|f| !picked.contains(&f.index))
@@ -825,8 +859,8 @@ pub fn unpicked_new_files(
 
 /// Deletes the torrent's `files` (indexes) in `output_folder`, then the folders of the torrent
 /// that are empty because of it. Nothing else in those folders is touched.
-pub fn delete_files(output_folder: &Path, meta: &TorrentMeta, files: &[usize]) {
-    let root = files_root(output_folder, meta);
+pub fn delete_files(output_folder: &Path, meta: &TorrentMeta, files: &[usize], flat: bool) {
+    let root = files_root(output_folder, meta, flat);
     let mut folders = std::collections::BTreeSet::new();
     for f in &meta.files {
         if !files.contains(&f.index) || !stays_inside(&f.path) {
@@ -850,9 +884,20 @@ pub fn delete_files(output_folder: &Path, meta: &TorrentMeta, files: &[usize]) {
     }
 }
 
-/// The folder the paths of the torrent's files start from.
-fn files_root(output_folder: &Path, meta: &TorrentMeta) -> PathBuf {
-    if meta.files.len() >= 2 {
+/// The torrent's files in `output_folder`, those whose names stay inside it.
+pub fn file_paths(output_folder: &Path, meta: &TorrentMeta, flat: bool) -> Vec<PathBuf> {
+    let root = files_root(output_folder, meta, flat);
+    meta.files
+        .iter()
+        .filter(|f| stays_inside(&f.path))
+        .map(|f| root.join(&f.path))
+        .collect()
+}
+
+/// The folder the paths of the torrent's files start from: `output_folder` for a single file and
+/// for a torrent added without a folder of its own (`flat`).
+fn files_root(output_folder: &Path, meta: &TorrentMeta, flat: bool) -> PathBuf {
+    if meta.files.len() >= 2 && !flat {
         content_path(output_folder, meta)
     } else {
         output_folder.to_path_buf()
@@ -1094,7 +1139,7 @@ mod tests {
         };
         // Whoever has the port, it is taken while the session starts.
         let taken = std::net::TcpListener::bind(("127.0.0.1", LISTEN_PORT));
-        let engine = TorrentEngine::listening(dir.path().to_path_buf(), opts, local)
+        let engine = TorrentEngine::listening(dir.path().to_path_buf(), LISTEN_PORT, opts, local)
             .await
             .unwrap();
         let addr = engine.listen_addr().expect("the session listens");

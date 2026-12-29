@@ -166,6 +166,8 @@ pub struct General {
     /// Only while the main window is closed or minimized (#224), like the progress window: with
     /// the list on screen the finished download shows there, with a notification.
     pub completion_window_in_background_only: bool,
+    /// Not for downloads that belong to a queue (#479): those finish with a notification.
+    pub no_completion_window_for_queues: bool,
     pub notifications: bool,
     pub confirm_delete: bool,
     /// Move deleted items to Trash (restorable) instead of forgetting them.
@@ -177,7 +179,10 @@ pub struct General {
     /// Finished downloads leave the list this many days after they finished (0 = never, #224);
     /// their files stay, and so do downloads kept with "Keep in list".
     pub remove_finished_after_days: u32,
-    /// UI language code ("en", "cs", "de", "el", "es", "fa", "fr", "it", "id", "ja", "pt", "ru", "tr", "vi", "zh", "ar"); empty =
+    /// Finished downloads leave the list a few seconds after they finish (#492), whatever the
+    /// number of days above says. The same downloads stay.
+    pub remove_finished_at_once: bool,
+    /// UI language code ("en", "cs", "de", "el", "es", "fa", "fr", "it", "id", "ja", "pl", "pt", "ru", "tr", "vi", "zh", "zh-TW", "ar"); empty =
     /// the system's language.
     pub language: String,
     /// Calendar used for dates and date pickers when the UI language is Persian.
@@ -208,12 +213,14 @@ impl Default for General {
             progress_window_in_background_only: false,
             show_completion_dialog: true,
             completion_window_in_background_only: false,
+            no_completion_window_for_queues: false,
             notifications: true,
             confirm_delete: true,
             use_trash: true,
             check_updates: true,
             remove_deleted_files: false,
             remove_finished_after_days: 0,
+            remove_finished_at_once: false,
             language: String::new(),
             calendar: Calendar::default(),
             hide_dock_icon: false,
@@ -303,6 +310,8 @@ pub struct Appearance {
     /// Interface size in percent (#86): every window's page is zoomed by it, apart from the
     /// system's display scaling. See [`Self::ui_zoom`].
     pub ui_scale: u32,
+    /// The name of an installed font for the interface (#475). Empty: Prism's own (Inter).
+    pub ui_font: String,
     /// Show downloads with nearly the same name (the parts of an archive, one video saved as
     /// several files, `name (1).zip`...) as one row in the list that opens to show them.
     pub group_similar: bool,
@@ -361,6 +370,7 @@ impl Default for Appearance {
             ui_scale: 100,
             group_similar: false,
             custom_groups: Vec::new(),
+            ui_font: String::new(),
         }
     }
 }
@@ -397,8 +407,6 @@ pub struct Downloads {
     pub default_dir: PathBuf,
     /// Put files into per-category sub-folders (Video, Music, ...).
     pub use_category_folders: bool,
-    /// Where torrents go, apart from other downloads (#456); `None` → by category as the rest.
-    pub torrent_dir: Option<PathBuf>,
     pub secondary_action: SecondaryDownloadAction,
     pub default_connections: u8,
     pub max_connections: u8,
@@ -410,6 +418,8 @@ pub struct Downloads {
     /// Global speed limit in bytes/s used when the limiter is switched on.
     pub speed_limit: u64,
     pub speed_limiter_enabled: bool,
+    /// Prism starts with the limiter off, even if it was on when it closed (#478).
+    pub limiter_off_on_start: bool,
     /// Limits offered by the status bar's Limit menu, fastest first.
     pub speed_presets: Vec<u64>,
     /// Start again what was downloading (or waiting in a queue) when Prism closed (#213).
@@ -461,7 +471,6 @@ impl Default for Downloads {
         Self {
             default_dir: crate::paths::default_download_dir(),
             use_category_folders: true,
-            torrent_dir: None,
             secondary_action: SecondaryDownloadAction::default(),
             default_connections: 8,
             max_connections: 32,
@@ -470,6 +479,7 @@ impl Default for Downloads {
             max_simultaneous: 0,
             speed_limit: 5 * 1024 * 1024,
             speed_limiter_enabled: false,
+            limiter_off_on_start: false,
             speed_presets: vec![10 << 20, 2 << 20, 256 << 10],
             continue_on_start: false,
             recent_dirs: Vec::new(),
@@ -585,9 +595,25 @@ pub struct Connection {
     /// Torrents turned off (#293): the torrent session (peers, trackers, DHT) doesn't start,
     /// and magnets and .torrent files are refused.
     pub torrents_off: bool,
+    /// The port other peers call Prism on (0 = Prism's own choice). Read when the torrent
+    /// session starts.
+    pub torrent_port: u16,
+    /// Where torrents are saved ("" = by category, like everything else, #456).
+    pub torrent_folder: String,
+    /// `.torrent` files that appear in this folder are added by themselves ("" = off, #419).
+    pub torrent_watch: String,
+    /// A torrent with several files saves them straight into its save folder instead of a folder
+    /// of its own (#487), unless something there already has one of their names.
+    pub torrent_no_folder: bool,
 }
 
 impl Connection {
+    /// The folder torrents are saved in ([`Self::torrent_folder`]), if one is set.
+    pub fn torrent_dir(&self) -> Option<PathBuf> {
+        let dir = self.torrent_folder.trim();
+        (!dir.is_empty()).then(|| PathBuf::from(dir))
+    }
+
     /// The torrent trackers that are tracker addresses (udp, http(s) or ws(s) URLs), each once.
     pub fn extra_trackers(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
@@ -614,6 +640,10 @@ impl Default for Connection {
             max_connections_per_host: 0,
             torrent_trackers: Vec::new(),
             torrents_off: false,
+            torrent_port: 0,
+            torrent_folder: String::new(),
+            torrent_watch: String::new(),
+            torrent_no_folder: false,
         }
     }
 }
@@ -638,9 +668,23 @@ pub struct Proxy {
     pub password: String,
     /// Hosts that bypass the proxy (wildcards allowed).
     pub bypass: Vec<String>,
+    /// Only the hosts in [`Self::only_for`] use the proxy (#486).
+    pub only_listed: bool,
+    pub only_for: Vec<String>,
     /// A SOCKS5 proxy carries the torrents' connections to peers too (#363). Read when the
     /// torrent session starts.
     pub torrents: bool,
+}
+
+impl Proxy {
+    /// The only hosts that use the proxy; empty = all of them.
+    pub fn only(&self) -> &[String] {
+        if self.only_listed {
+            &self.only_for
+        } else {
+            &[]
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -897,6 +941,10 @@ pub struct Video {
     /// empty for Prism's usual order (#152).
     pub preferred_codec: String,
     pub container: String,
+    /// Finished `.ts` and `.mkv` files become `.mp4`, without encoding again (#437).
+    pub remux_to_mp4: bool,
+    /// ...and the original is deleted once the MP4 is checked.
+    pub remove_after_remux: bool,
     pub audio_format: String,
     pub embed_subtitles: bool,
     /// Also keep the subtitles as files next to the video (`.srt`/`.vtt`, #108).
@@ -932,6 +980,8 @@ impl Default for Video {
             preferred_height: 1080,
             preferred_codec: String::new(),
             container: "mp4".into(),
+            remux_to_mp4: false,
+            remove_after_remux: false,
             audio_format: "m4a".into(),
             embed_subtitles: false,
             write_subtitles: false,

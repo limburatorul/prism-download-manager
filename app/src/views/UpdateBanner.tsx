@@ -13,6 +13,7 @@ import { scheduleUpdateChecks, windowEnv } from "../lib/update-schedule";
 const RELEASES = "https://github.com/limburatorul/prism-download-manager/releases";
 
 /** Sent by the app (`updates.rs`) on a Mac that runs Prism from a read-only place. */
+tk("macOS runs Prism from a read-only copy, although it is in the Applications folder. Quit Prism, run this in Terminal, then open Prism and update again: xattr -dr com.apple.quarantine /Applications/Prism.app");
 tk("Prism runs from a place where it can't be replaced. Move it to the Applications folder, open it from there and update again.");
 
 interface UpdateState {

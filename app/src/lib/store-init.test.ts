@@ -9,7 +9,7 @@ const bridge = vi.hoisted(() => ({
   listen: vi.fn(),
 }));
 vi.mock("./api", () => ({
-  api: { bootstrap: bridge.bootstrap, nativeMaterial: bridge.nativeMaterial },
+  api: { bootstrap: bridge.bootstrap, nativeMaterial: bridge.nativeMaterial, whenDone: async () => ({ type: "none" }) },
   onCoreEvent: bridge.listen,
   inTauri: false,
   webMode: false,

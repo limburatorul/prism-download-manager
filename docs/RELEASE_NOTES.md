@@ -1,7 +1,87 @@
-# Prism 1.4.2 — Safer torrents and finished files
+# Prism 1.4.4 — Sleep when it's done, and calmer downloads
 
 A fast, open-source download manager for Windows, Linux and macOS, with browser integration
 and video downloads.
+
+## What's new in 1.4.4
+
+* **Sleep or shut down at the end** ([#467](https://github.com/FortoGraphy/prism-download-manager/issues/467)). Click the number of active downloads in the status bar
+  and pick what happens once everything has finished: exit Prism, sleep, hibernate or shut down.
+  It happens once, and you have 30 seconds to cancel it. The window of a new download has the same
+  choice.
+* **Downloads at once, one click away** ([#359](https://github.com/FortoGraphy/prism-download-manager/issues/359), [#492](https://github.com/FortoGraphy/prism-download-manager/issues/492)). The same menu sets how many downloads
+  run at a time.
+* **TS and MKV saved as MP4** ([#437](https://github.com/FortoGraphy/prism-download-manager/issues/437)), without encoding them again. Turn it on in *Settings* →
+  *Video & streams*; you can also have the original deleted once the MP4 is checked. By Manaswint
+  ([PR #482](https://github.com/FortoGraphy/prism-download-manager/pull/482)). Thank you!
+* **Torrents straight into your folder** ([#487](https://github.com/FortoGraphy/prism-download-manager/issues/487)). Turn off *A folder for each torrent* in
+  *Settings* → *Connection*. A torrent still gets its own folder when a file there has the same name.
+* **A proxy just for some sites** ([#486](https://github.com/FortoGraphy/prism-download-manager/issues/486)). *Settings* → *Proxy* can use the proxy only for the
+  sites you list. Everything else connects directly.
+* **Finished downloads can leave the list right away** ([#492](https://github.com/FortoGraphy/prism-download-manager/issues/492)), in *Settings* → *General*. The files
+  stay, and so do downloads kept with *Keep in list*.
+* **No finished window for queues** ([#479](https://github.com/FortoGraphy/prism-download-manager/issues/479)). Downloads in a queue can finish with just a
+  notification, in *Settings* → *General*.
+* **The speed limit is easier to notice** ([#478](https://github.com/FortoGraphy/prism-download-manager/issues/478)). It's highlighted in the status bar while it's on,
+  and Prism can start with it off, in *Settings* → *Speed & queues*.
+* **A calmer speed.** The speed changes once a second instead of four times, so you can read it.
+
+### Fixes
+
+* **"HW capability found" at start** ([#495](https://github.com/FortoGraphy/prism-download-manager/issues/495)). Prism didn't start on Windows when the variable
+  `OPENSSL_ia32cap` was set for another program.
+* **Cancel really cancels** ([#499](https://github.com/FortoGraphy/prism-download-manager/issues/499)). When two queues finished shortly after each other, the first one's
+  shutdown could still happen after *Cancel*. Found and fixed by hasnainmumtaz
+  ([PR #500](https://github.com/FortoGraphy/prism-download-manager/pull/500)). Thank you!
+* **HTTP 468 and similar answers** ([#463](https://github.com/FortoGraphy/prism-download-manager/issues/463)). Trying again now goes through the original link, as
+  pausing and resuming does. Until now it kept asking an address that had run out.
+* **Parts of videos on macOS** ([#483](https://github.com/FortoGraphy/prism-download-manager/issues/483)). ffmpeg finds the certificates it needs. By BiparJoy
+  ([PR #489](https://github.com/FortoGraphy/prism-download-manager/pull/489)).
+* **Videos no longer show 0 connections** ([#484](https://github.com/FortoGraphy/prism-download-manager/issues/484)) while they download. By BiparJoy ([PR #490](https://github.com/FortoGraphy/prism-download-manager/pull/490)).
+* **Window corners on Windows 10** ([#505](https://github.com/FortoGraphy/prism-download-manager/issues/505)). Prism's windows have square corners there, like the
+  outline Windows draws around them. Rounded ones left a gap in each corner.
+* **Traditional Chinese** reads better in nine places. By jason7773 ([PR #491](https://github.com/FortoGraphy/prism-download-manager/pull/491)).
+* **Sleep or shutdown from a queue** now shows a notification when Prism's window is closed, so you
+  can still cancel it.
+
+## What's new in 1.4.3
+
+* **More for torrents**, in *Settings* → *Connection*: a folder of their own ([#456](https://github.com/FortoGraphy/prism-download-manager/issues/456)), a watched
+  folder whose new .torrent files are added and start by themselves ([#419](https://github.com/FortoGraphy/prism-download-manager/issues/419)), and the port other
+  peers connect to, for a router or VPN that forwards one.
+* **Better sound from sites.** Music in M4A, FLAC and other formats is made from the best sound a
+  site has. It could come from a weaker one before.
+* **The language of the sound** ([#476](https://github.com/FortoGraphy/prism-download-manager/issues/476)). For a video dubbed into several languages, the
+  video window lets you pick one.
+* **Subtitles on their own** ([#435](https://github.com/FortoGraphy/prism-download-manager/issues/435)). *More options* in the video window downloads just the
+  subtitles of a video, also the automatic ones. Playlists don't have it yet.
+* **Paste links into the list.** Ctrl+V in Prism's window opens *Add URL* for one link and a list
+  for several.
+* **Prism Send tells you when it's done**, with a sound, and with a notification when its window
+  isn't in front.
+* **How much is left** ([#449](https://github.com/FortoGraphy/prism-download-manager/issues/449)). The status bar shows what's still to download, and the number and
+  size of the downloads you select.
+* **Your font** ([#475](https://github.com/FortoGraphy/prism-download-manager/issues/475)). *Settings* → *Appearance* takes the name of any installed font.
+* **Two new languages**: Polish, and Traditional Chinese by jason7773
+  ([PR #461](https://github.com/FortoGraphy/prism-download-manager/pull/461), [#459](https://github.com/FortoGraphy/prism-download-manager/issues/459)). Thank you!
+
+### Fixes
+
+* **Fedora 45** ([#457](https://github.com/FortoGraphy/prism-download-manager/issues/457)). Prism didn't start there because of a missing `libssl.so.3`. It no longer
+  needs OpenSSL.
+* **HTTP 468 and similar answers** ([#463](https://github.com/FortoGraphy/prism-download-manager/issues/463)). When a server refuses a part of a download that was
+  already running, Prism tries again by itself instead of failing.
+* **Streams without sound** ([#447](https://github.com/FortoGraphy/prism-download-manager/issues/447)). One more kind of stream with separate sound is downloaded with it.
+* **The finished window** ([#466](https://github.com/FortoGraphy/prism-download-manager/issues/466)) no longer covers the question Windows asks before it opens a file.
+* **Letters typed with AltGr**, such as Polish ą or ł, no longer set off keyboard shortcuts.
+* **Cmd+W on a Mac** ([#453](https://github.com/FortoGraphy/prism-download-manager/issues/453)) closes the open sheet or window again.
+* **Updates on macOS** ([#450](https://github.com/FortoGraphy/prism-download-manager/issues/450)). When macOS runs Prism from a read-only copy although it is in
+  *Applications*, the message now says how to fix it.
+* **"Remember this folder"** stays ticked in the download window ([#456](https://github.com/FortoGraphy/prism-download-manager/issues/456)).
+* **Dates over the next column** ([#474](https://github.com/FortoGraphy/prism-download-manager/issues/474)) with a 12-hour clock.
+* **Browsers that aren't there** ([#418](https://github.com/FortoGraphy/prism-download-manager/issues/418)). A folder left by another program no longer counts as a
+  browser. Based on work by MusfiqDehan.
+* **The Windows installer** ([#458](https://github.com/FortoGraphy/prism-download-manager/issues/458)) no longer prints an error about a process that isn't running.
 
 ## What's new in 1.4.2
 

@@ -9,7 +9,7 @@ import { api, inTauri, webMode } from "../lib/api";
 import { useThrottledStore } from "../lib/asleep";
 import { formatBytes, formatDuration, formatSpeed } from "../lib/format";
 import { t, tr } from "../lib/i18n";
-import { canPause, formatPct, progressOf, statusView, toggledSpeedLimit } from "../lib/present";
+import { canPause, connectionsUnknown, formatPct, progressOf, statusView, toggledSpeedLimit } from "../lib/present";
 import { useApp } from "../lib/store";
 import { attempt } from "../lib/ui";
 import { formatRange, ltr } from "../lib/videoPart";
@@ -61,6 +61,7 @@ export default function DetailsWindow({ id }: { id: string }) {
   const status = progress?.status ?? item.status;
   const segments = details?.segments ?? [];
   const active = segments.filter((s) => s.state === "active" && s.pos < s.end).length;
+  const unknown = connectionsUnknown(item.kind, status, details?.segments);
   const unit = item.kind === "hls" || item.kind === "dash" ? "segments" : "bytes";
   // A torrent has no segments: its pieces come from many peers at once (#176).
   const isTorrent = item.kind === "torrent";
@@ -174,7 +175,7 @@ export default function DetailsWindow({ id }: { id: string }) {
               <div>
                 <div className="kpi__k">{t("Connections")}</div>
                 <div className="kpi__v tnum">
-                  {active}
+                  {unknown ? "—" : active}
                   <small> / {item.connections}</small>
                 </div>
               </div>
@@ -186,7 +187,7 @@ export default function DetailsWindow({ id }: { id: string }) {
           <div className="map">
             <span>{t("File map")}</span>
             {isTorrent ? <PieceMap pieces={pieces} /> : <FileMap segments={segments} size={item.size ?? 0} unit={unit} />}
-            <span className="tnum">{isTorrent ? (pieces ? t("Pieces {done} / {total}", { done: pieces.done, total: pieces.total }) : "—") : t("{count} segments", { count: segments.length })}</span>
+            <span className="tnum">{isTorrent ? (pieces ? t("Pieces {done} / {total}", { done: pieces.done, total: pieces.total }) : "—") : unknown ? "—" : t("{count} segments", { count: segments.length })}</span>
           </div>
         )}
         {status === "failed" && item.error && (
@@ -205,6 +206,8 @@ export default function DetailsWindow({ id }: { id: string }) {
               <p className="lanes__empty">{t("Download complete.")}</p>
             ) : isTorrent ? (
               <PeerLanes peers={torrent?.peers ?? []} max={12} />
+            ) : unknown ? (
+              <p className="lanes__empty">{t("Connection details aren't available for this video.")}</p>
             ) : (
               <ConnectionLanes segments={segments} max={12} unit={unit} />
             )}

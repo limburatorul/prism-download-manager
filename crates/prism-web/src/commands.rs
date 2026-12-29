@@ -42,6 +42,15 @@ struct StreamArgs {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct SubtitleArgs {
+    url: String,
+    file_name: String,
+    referer: Option<String>,
+    save_dir: Option<PathBuf>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct AddTorrentArgs {
     source: TorrentSource,
     name: String,
@@ -167,6 +176,22 @@ pub async fn invoke(core: &Core, cmd: &str, args: Value) -> Result<Value, String
             Ok(json!(core
                 .add_stream(a.stream, a.page_url, a.title, StartMode::Now)
                 .map_err(|e| e.to_string())?))
+        }
+        "add_subtitles" => {
+            let a: SubtitleArgs = arg(&args, "args")?;
+            if !(a.url.starts_with("https://") || a.url.starts_with("http://")) {
+                return Err("The address must start with http://, https://, ftp:// or magnet:".into());
+            }
+            let n = NewItem {
+                url: a.url,
+                kind: Some(prism_core::model::ItemKind::Http),
+                file_name: Some(a.file_name),
+                save_dir: a.save_dir.filter(|d| !d.as_os_str().is_empty()),
+                category: Some("video".into()),
+                referer: a.referer,
+                ..Default::default()
+            };
+            Ok(json!(core.add_items(vec![n], StartMode::Now).map_err(|e| e.to_string())?.len()))
         }
         "zip_contents" => Ok(json!(core
             .zip_contents(&arg::<String>(&args, "id")?)
@@ -310,6 +335,9 @@ pub async fn invoke(core: &Core, cmd: &str, args: Value) -> Result<Value, String
             core.arm_wake_timers();
             Ok(json!(r))
         }
+        // The same for what happens when everything is done: nothing to pick here.
+        "when_done" => Ok(json!(PostAction::None)),
+        "set_when_done" => Err("finish actions are not available in prism-web".into()),
         "delete_queue" => Ok(json!(core
             .delete_queue(&arg::<String>(&args, "id")?)
             .map_err(|e| e.to_string())?)),

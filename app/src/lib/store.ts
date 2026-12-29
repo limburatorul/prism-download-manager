@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { api, inTauri, onCoreEvent, webMode } from "./api";
 import { isAsleep, onAsleepChange } from "./asleep";
 import { parseHex, setCustomAccent } from "./color";
+import { IS_WINDOWS } from "./platform";
 import { hexEncode, parseRoute } from "./route";
 import { customSoundFile, NATIVE_SOUNDS, soundFile } from "./sounds";
 import { useUi } from "./ui";
@@ -15,6 +16,7 @@ import type {
   CoreEvent,
   DownloadItem,
   GrabberProject,
+  PostAction,
   Progress,
   Queue,
   Settings,
@@ -48,6 +50,8 @@ export interface AppState {
   search: string;
   sort: { key: SortKey; dir: 1 | -1 };
   postAction: { action: string; deadline: number } | null;
+  /** What happens once every download is done (#467), for this run of Prism. */
+  whenDone: PostAction["type"];
   /** Finished downloads whose file is gone from its folder (#225), checked by `refreshMissing`. */
   missing: Record<string, true>;
 
@@ -84,6 +88,7 @@ export const useApp = create<AppState>((set, get) => ({
   search: "",
   sort: { key: "added", dir: -1 },
   postAction: null,
+  whenDone: "none",
   missing: {},
 
   refreshMissing: async () => {
@@ -127,6 +132,7 @@ export const useApp = create<AppState>((set, get) => ({
     applyAppearance(boot.settings);
     for (const e of early) handleEvent(e);
     early = null;
+    void api.whenDone().then((a) => set({ whenDone: a?.type ?? "none" }), () => {});
   },
 
   setView: (view) => set({ view, selection: [], anchor: null }),
@@ -300,6 +306,9 @@ export function handleEvent(e: CoreEvent) {
         postAction: { action: e.payload.action.type, deadline: Date.now() + e.payload.seconds * 1000 },
       });
       break;
+    case "whenDoneChanged":
+      useApp.setState({ whenDone: e.payload.type });
+      break;
     case "grabber":
       if (e.payload.event.type === "finished") {
         api.grabberProjects().then((grabberProjects) => useApp.setState({ grabberProjects }));
@@ -332,6 +341,10 @@ export function applyAppearance(s: Settings) {
   root.dataset.accent = custom ? "custom" : a.accent || "prism";
   setCustomAccent(root, custom, theme === "light" ? "light" : "dark");
   root.dataset.density = a.density;
+  // A font from the settings goes first; Prism's own ones fill in what it lacks (#475).
+  const font = (a.uiFont ?? "").replace(/["\\;{}\n]/g, "").trim();
+  if (font) root.style.setProperty("--font-sans", `"${font}", var(--font-prism)`);
+  else root.style.removeProperty("--font-sans");
   // Lightweight mode (#396): no glass, material, shadows or animations, whatever the settings
   // under it say (they keep their values for when it's off again).
   const light = !!a.lightweight;
@@ -339,6 +352,9 @@ export function applyAppearance(s: Settings) {
   root.classList.toggle("no-blur", a.reduceTransparency || light);
   root.classList.toggle("reduce-motion", motionReduced(a));
   root.classList.toggle("window-material", a.windowMaterial && nativeMaterial && !light);
+  // Windows 10 (the Windows without a material) draws a square outline around every window: rounded
+  // corners inside it left a gap in each corner (#505).
+  root.classList.toggle("square-corners", IS_WINDOWS && !nativeMaterial);
   // A dialog keeps the frame it was created with (only the main window's changes while it's
   // open): with the class following the setting, one open at the switch lost its buttons.
   // Browser previews have no native title bar to replace their caption buttons.

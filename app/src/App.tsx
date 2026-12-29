@@ -9,10 +9,11 @@ import { loadLanguage, setCalendar, setLanguage, t } from "./lib/i18n";
 import { applyPreviewParams } from "./lib/previewParams";
 import { type Route, parseRoute, routeKey } from "./lib/route";
 import { actions, patchSettings } from "./lib/actions";
-import { api, onCoreEvent, webMode } from "./lib/api";
+import { api, onAppEvent, onCoreEvent, webMode } from "./lib/api";
 import { watchAsleep } from "./lib/asleep";
 import { useApp } from "./lib/store";
 import { attempt, toast } from "./lib/ui";
+import { win } from "./lib/win";
 import { stepScale } from "./lib/zoom";
 // Share the import promise between preloading and React.lazy (including failures).
 function preloadable<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>) {
@@ -69,6 +70,26 @@ function View({ route }: { route: Route }) {
     case "dropzone":
       return <DropzoneWindow />;
   }
+}
+
+/** Cmd+W on a Mac (#453): closes what is on top in this window (a menu, a dialog, Settings), as
+ *  Escape does, and the window itself when there is nothing over it. */
+function useCloseShortcut() {
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void onAppEvent<string>("close-shortcut", async (label) => {
+      if (label !== (await win.label())) return;
+      const over = [...document.querySelectorAll<HTMLElement>(".modal-scrim, .menu--floating")].pop();
+      if (!over) return void win.close();
+      const target = over.contains(document.activeElement) ? document.activeElement! : (over.querySelector('[role="dialog"]') ?? over);
+      target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    }).then((f) => (gone ? f() : (off = f)));
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
 }
 
 /** Ctrl+plus, Ctrl+minus and Ctrl+0 change the interface size (#86) from any window, as they
@@ -130,6 +151,7 @@ export function App() {
   useZoomKeys();
   useCoreNotifications();
   useGlassPointer();
+  useCloseShortcut();
 
   useEffect(() => {
     const on = () => setRoute(parseRoute(location.hash));

@@ -19,6 +19,9 @@ import { pickFolder, win } from "../lib/win";
  * "Add torrent": the torrent's files, where they go and when they start, laid out like the Download File window.
  * With `itemId`, the files of a torrent already added (#314): only the list, saved for it.
  */
+/** The folder set for torrents in Settings › Connection (#456); "" = by category. */
+const torrentFolder = () => useApp.getState().settings?.connection.torrentFolder?.trim() ?? "";
+
 export default function TorrentWindow({ source, itemId }: { source?: string; itemId?: string }) {
   const categories = useApp((s) => s.categories);
   const queues = useApp((s) => s.queues);
@@ -29,9 +32,7 @@ export default function TorrentWindow({ source, itemId }: { source?: string; ite
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [category, setCategory] = useState("other");
-  // Torrents' own folder (#456) when set, else the category's.
-  const torrentDir = useApp.getState().settings?.downloads.torrentDir || "";
-  const [dir, setDir] = useState(() => torrentDir || folderFor("other", useApp.getState().settings?.downloads.defaultDir ?? ""));
+  const [dir, setDir] = useState(() => torrentFolder() || folderFor("other", useApp.getState().settings?.downloads.defaultDir ?? ""));
   const [free, setFree] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   // What a download rule chose (#220): its name, and the queue the torrent goes to.
@@ -235,7 +236,7 @@ export default function TorrentWindow({ source, itemId }: { source?: string; ite
                     value={category}
                     onChange={(v) => {
                       setCategory(v);
-                      if (!dirTouched.current && !torrentDir) setDir(folderFor(v, dir));
+                      if (!dirTouched.current) setDir(torrentFolder() || folderFor(v, dir));
                     }}
                     options={categories.map((c) => ({ value: c.id, label: displayName(c.name), icon: categoryIcon(c) }))}
                   />
