@@ -16,7 +16,6 @@ use super::worker::run_worker;
 use super::{FetcherFactory, InitialStream, RangeFetcher, SegCtx, WorkerExit};
 use crate::error::EngineError;
 use crate::job::{Command, StopReason};
-use crate::limiter::any_limited;
 use crate::progress::DownloadEvent;
 
 /// Supervisor tick (speed meters, ramp-up, limit probing).
@@ -28,6 +27,10 @@ const PROBE_UP_FIRST: Duration = Duration::from_secs(20);
 /// Probe delay after the server asked us to slow down (`Retry-After`): request-rate limited
 /// servers count every extra request, so stay at the working connection count for long.
 const RATE_LIMITED_PROBE: Duration = Duration::from_secs(300);
+/// First pause after a server that limits the number of requests refused more of them, when it
+/// doesn't say how long to wait; doubles up to [`REQUEST_LIMIT_HOLD_MAX`].
+const REQUEST_LIMIT_HOLD: Duration = Duration::from_secs(5);
+const REQUEST_LIMIT_HOLD_MAX: Duration = Duration::from_secs(60);
 /// Maximum delay between limit probes.
 const PROBE_UP_MAX: Duration = Duration::from_secs(300);
 
@@ -90,6 +93,9 @@ pub(crate) async fn supervise<FF: FetcherFactory>(
     let mut learned = ctx.host_limits.limit(&ctx.host);
     let mut ramp = params.initial.clamp(1, requested);
     let mut hold_until: Option<Instant> = None;
+    let mut request_hold = REQUEST_LIMIT_HOLD;
+    // The hold is one for refused requests: what else is refused meanwhile says nothing new.
+    let mut requests_limited = false;
     let mut probe_backoff = PROBE_UP_FIRST;
     let mut probe_up_at = learned.map(|_| Instant::now() + probe_backoff);
     let mut last_error: Option<EngineError> = None;
@@ -121,8 +127,9 @@ pub(crate) async fn supervise<FF: FetcherFactory>(
         let stopping = ctx.stop.is_cancelled();
         if !stopping && hold_until.is_none_or(|t| Instant::now() >= t) {
             hold_until = None;
+            requests_limited = false;
             while ctx.active_workers.load(Ordering::Acquire) < ramp.min(cap)
-                && ctx.table.has_work(ctx.race && !any_limited(&ctx.limiters))
+                && ctx.table.has_work(ctx.race && ctx.may_race())
             {
                 let fetcher = factory.create(next_id);
                 spawn_worker(&mut workers, &ctx, &mut next_id, fetcher, None);
@@ -152,8 +159,26 @@ pub(crate) async fn supervise<FF: FetcherFactory>(
                 let exit = joined.unwrap_or_else(|e| WorkerExit::Fatal(EngineError::internal(format!("worker panicked: {e}"))));
                 match exit {
                     WorkerExit::Idle | WorkerExit::Retired | WorkerExit::Stopped => {}
+                    WorkerExit::Refused { .. } if requests_limited => {}
                     WorkerExit::Refused { retry_after } => {
                         let working = ctx.connected.load(Ordering::Acquire).max(1);
+                        let peak = ctx.peak_connected.load(Ordering::Acquire);
+                        if working * 2 < peak {
+                            // Far more connections worked before: it isn't their number the
+                            // server limits but the requests made in a time. Going by what is
+                            // left would end at one connection (#550). A pause, then all again.
+                            requests_limited = true;
+                            learned = (peak < requested).then_some(peak);
+                            ctx.host_limits.set(&ctx.host, learned);
+                            probe_backoff = PROBE_UP_FIRST;
+                            probe_up_at = learned.map(|_| Instant::now() + probe_backoff);
+                            let wait = retry_after.unwrap_or(Duration::ZERO).max(request_hold);
+                            hold_until = Some(Instant::now() + wait);
+                            request_hold = (request_hold * 2).min(REQUEST_LIMIT_HOLD_MAX);
+                            ramp = params.initial.clamp(1, requested);
+                            tracing::info!(host = %ctx.host, ?wait, "server limits the number of requests");
+                            continue;
+                        }
                         if working < cap {
                             learned = Some(working);
                             ctx.host_limits.record(&ctx.host, working);

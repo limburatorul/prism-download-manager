@@ -193,8 +193,11 @@ pub struct ServerConfig {
     pub port: u16,
     /// Maximum concurrent TCP connections; extra connections are refused per `limit_mode`.
     pub max_connections: Option<usize>,
-    /// How extra connections are refused.
+    /// How extra connections (and requests, see `max_requests`) are refused.
     pub limit_mode: LimitMode,
+    /// At most this many requests in any such time; more are refused per `limit_mode`, on
+    /// connections that worked until then as well.
+    pub max_requests: Option<(usize, Duration)>,
     /// User name for `auth=basic|digest` routes.
     pub username: String,
     /// Password for `auth=basic|digest` routes.
@@ -223,6 +226,7 @@ impl Default for ServerConfig {
             port: 0,
             max_connections: None,
             limit_mode: LimitMode::default(),
+            max_requests: None,
             username: "user".into(),
             password: "pass".into(),
             file_defaults: FileOptions::default(),

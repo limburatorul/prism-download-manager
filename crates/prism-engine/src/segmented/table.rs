@@ -262,6 +262,12 @@ impl SegmentTable {
         allow_race && Self::race_candidate(&g).is_some()
     }
 
+    /// From now on no piece smaller than `bytes` is split off.
+    pub(crate) fn split_at_least(&self, bytes: u64) {
+        let mut g = self.lock();
+        g.min_split = g.min_split.max(bytes);
+    }
+
     /// Finds work for an idle `worker` (see the module docs for the policy).
     pub(crate) fn acquire(
         &self,

@@ -2189,3 +2189,35 @@ async fn forbidden_full_get_still_fails() {
     ));
     assert_eq!(srv.stats().requests.len(), 2);
 }
+
+/// #550: a server that limits the number of requests, not of connections. Going by the
+/// connections left when it refuses ended at one, and small requests kept it refusing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_limit_on_requests_is_not_one_on_connections() {
+    async fn download(limit_mode: LimitMode) {
+        let srv = server(ServerConfig {
+            max_requests: Some((45, Duration::from_secs(8))),
+            limit_mode,
+            ..Default::default()
+        })
+        .await;
+        let dir = tempfile::tempdir().unwrap();
+        let size = 256 * MIB;
+        // 32 connections x 2 MiB/s: 4 s and more requests than allowed.
+        let url = srv.url(&format!("/file/q.bin?size={size}&seed=29&throttle=2M"));
+        let eng = engine();
+        let h = eng.start(request(&url, dir.path(), 32), None, vec![]);
+        let done = tokio::time::timeout(Duration::from_secs(45), h.wait())
+            .await
+            .unwrap_or_else(|_| panic!("{limit_mode:?}: stuck at {:?}", h.snapshot().downloaded))
+            .unwrap();
+        assert_eq!(sha256_file(&done.path), expected_sha256(29, size));
+        assert!(srv.stats().refused > 0, "{limit_mode:?}: nothing refused");
+        let learned = eng.host_limits();
+        assert!(
+            learned.iter().all(|l| l.connections >= 8),
+            "{limit_mode:?}: {learned:?}"
+        );
+    }
+    tokio::join!(download(LimitMode::Reset), download(LimitMode::Status503));
+}

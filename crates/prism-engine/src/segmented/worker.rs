@@ -10,7 +10,7 @@ use super::{ChunkStream, FailKind, FetchError, InitialStream, RangeFetcher, SegC
 use crate::backoff::Backoff;
 use crate::error::EngineError;
 use crate::hostlimits::HostPermit;
-use crate::limiter::{acquire_all, any_limited};
+use crate::limiter::acquire_all;
 use crate::progress::DownloadEvent;
 
 /// Upper bound for a server-suggested `Retry-After`.
@@ -99,7 +99,8 @@ impl<F: RangeFetcher> Worker<F> {
         self.connected = connected;
         self.permit.set_connected(connected);
         if connected {
-            self.ctx.connected.fetch_add(1, Ordering::AcqRel);
+            let now = self.ctx.connected.fetch_add(1, Ordering::AcqRel) + 1;
+            self.ctx.peak_connected.fetch_max(now, Ordering::AcqRel);
             self.ctx.connected_notify.notify_one();
         } else {
             self.ctx.connected.fetch_sub(1, Ordering::AcqRel);
@@ -129,7 +130,7 @@ impl<F: RangeFetcher> Worker<F> {
                     }
                     match ctx
                         .table
-                        .acquire(self.id, self.allow_race && !any_limited(&ctx.limiters))
+                        .acquire(self.id, self.allow_race && ctx.may_race())
                     {
                         Some((a, kind)) => {
                             match kind {
@@ -256,7 +257,7 @@ impl<F: RangeFetcher> Worker<F> {
         self.request_size = ctx.min_request;
         self.last_speed = 0.0;
         if matches!(e.error, EngineError::Http { status: 429 | 503 }) {
-            ctx.few_requests.store(true, Ordering::Relaxed);
+            ctx.limit_requests();
         }
         match e.kind {
             FailKind::Fatal => {
@@ -273,6 +274,12 @@ impl<F: RangeFetcher> Worker<F> {
                 let limit_signal = match e.kind {
                     FailKind::Refused => true,
                     _ => {
+                        // The server closed a connection that worked instead of answering the
+                        // next request on it: some limit the number of requests that way.
+                        // Smaller requests, so more of them, would only make it worse (#550).
+                        if self.ever_streamed {
+                            ctx.limit_requests();
+                        }
                         self.early_failures += 1;
                         !self.ever_streamed && self.early_failures >= 2
                     }

@@ -1,6 +1,6 @@
 //! The HTTP/1.1 server: accept loop, connection accounting and routing.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::convert::Infallible;
 use std::io;
 use std::net::SocketAddr;
@@ -123,6 +123,8 @@ pub(crate) struct State {
     refused: AtomicU64,
     connections: Mutex<Vec<Arc<ConnCounters>>>,
     requests: Mutex<Vec<RequestLog>>,
+    /// When the requests that count for `max_requests` came.
+    recent: Mutex<VecDeque<Instant>>,
     versions: Mutex<HashMap<String, u64>>,
     nonces: Mutex<HashSet<String>>,
     expiring_first_seen: Mutex<HashMap<String, Instant>>,
@@ -142,12 +144,31 @@ impl State {
             refused: AtomicU64::new(0),
             connections: Mutex::new(Vec::new()),
             requests: Mutex::new(Vec::new()),
+            recent: Mutex::new(VecDeque::new()),
             versions: Mutex::new(HashMap::new()),
             nonces: Mutex::new(HashSet::new()),
             expiring_first_seen: Mutex::new(HashMap::new()),
             redirect_counter: AtomicU64::new(0),
             blobs: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// Counts a request; false when it is one too many (`max_requests`).
+    fn admit_request(&self) -> bool {
+        let Some((max, window)) = self.config.max_requests else {
+            return true;
+        };
+        let mut recent = self.recent.lock().unwrap();
+        while recent.front().is_some_and(|t| t.elapsed() > window) {
+            recent.pop_front();
+        }
+        let ok = recent.len() < max;
+        if ok {
+            recent.push_back(Instant::now());
+        } else {
+            self.refused.fetch_add(1, Ordering::Relaxed);
+        }
+        ok
     }
 
     pub(crate) fn put_blob(&self, name: &str, data: Bytes, content_type: &str) {
@@ -253,7 +274,21 @@ pub(crate) async fn run(listener: TcpListener, state: Arc<State>, shutdown: Arc<
             let svc = service_fn(move |req| {
                 let st = svc_state.clone();
                 let c = svc_counters.clone();
-                async move { Ok::<_, Infallible>(handle(st, c, req).await) }
+                async move {
+                    if st.admit_request() {
+                        return Ok(handle(st, c, req).await);
+                    }
+                    match st.config.limit_mode {
+                        // An error instead of an answer closes the connection.
+                        LimitMode::Reset => Err(io::Error::from(io::ErrorKind::ConnectionReset)),
+                        LimitMode::Status503 => {
+                            Ok(status(StatusCode::SERVICE_UNAVAILABLE, "too many requests"))
+                        }
+                        LimitMode::Status429 => {
+                            Ok(status(StatusCode::TOO_MANY_REQUESTS, "too many requests"))
+                        }
+                    }
+                }
             });
             let _ = hyper::server::conn::http1::Builder::new()
                 .keep_alive(true)

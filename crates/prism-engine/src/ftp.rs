@@ -569,6 +569,7 @@ pub(crate) async fn run(
         host,
         host_limits: engine.host_limits.clone(),
         connected: AtomicUsize::new(0),
+        peak_connected: AtomicUsize::new(0),
         connected_notify: Default::default(),
         active_workers: AtomicUsize::new(0),
         target: AtomicUsize::new(requested),

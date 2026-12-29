@@ -18,6 +18,7 @@ use bytes::Bytes;
 use tokio_util::sync::CancellationToken;
 
 use crate::error::EngineError;
+use crate::limiter::any_limited;
 use crate::hostlimits::{HostLimits, HostPermit};
 use crate::job::JobShared;
 use crate::limiter::RateLimiter;
@@ -127,6 +128,8 @@ pub(crate) struct SegCtx {
     pub host_limits: Arc<HostLimits>,
     /// Workers with a working response stream.
     pub connected: AtomicUsize,
+    /// The most connections that worked at the same time.
+    pub peak_connected: AtomicUsize,
     /// Signalled when a worker gets its first working stream (drives the ramp-up).
     pub connected_notify: tokio::sync::Notify,
     /// Running workers.
@@ -141,12 +144,28 @@ pub(crate) struct SegCtx {
     pub max_retries: u32,
     /// Whether duplicate racing of slow tails is allowed.
     pub race: bool,
-    /// Set once the server rate-limited requests (`429`/`503`): from then on every request
+    /// Set once the server rate-limited requests (`429`/`503`, or closed connections instead of
+    /// answering): from then on every request
     /// covers the whole remaining segment, minimizing the number of requests.
     pub few_requests: AtomicBool,
 }
 
+/// Smallest piece split off once the server limits requests: each split costs one or two.
+const FEW_REQUESTS_SPLIT: u64 = 8 << 20;
+
 impl SegCtx {
+    /// The server limits the number of requests: from now on as few as possible.
+    pub(crate) fn limit_requests(&self) {
+        self.few_requests.store(true, Ordering::Relaxed);
+        self.table.split_at_least(FEW_REQUESTS_SPLIT);
+    }
+
+    /// Whether downloading a slow tail twice makes sense: not under a speed limit, nor when
+    /// every request counts.
+    pub(crate) fn may_race(&self) -> bool {
+        !any_limited(&self.limiters) && !self.few_requests.load(Ordering::Relaxed)
+    }
+
     /// Atomically retires one worker if more are running than targeted.
     pub(crate) fn try_retire(&self) -> bool {
         let mut cur = self.active_workers.load(Ordering::Acquire);
